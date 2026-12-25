@@ -1,10 +1,11 @@
 "use server";
 
 import { z } from "zod";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 import { createClient } from "@/lib/supabase/server";
 
 const reportSchema = z.object({
-  listingId: z.string().uuid("Identifiant de fiche invalide"),
+  listingId: z.uuid("Identifiant de fiche invalide"),
   reason: z.enum([
     "faux_numero",
     "arnaque",
@@ -30,6 +31,15 @@ export async function submitReportAction(input: {
   reason: string;
   details?: string;
 }): Promise<ReportActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("submit-report", ip, 10, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de signalements envoyés. Merci de patienter quelques minutes.",
+    };
+  }
+
   const parsed = reportSchema.safeParse(input);
   if (!parsed.success) {
     return {

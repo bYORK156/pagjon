@@ -54,10 +54,15 @@ const runtimeCaching: RuntimeCaching[] = [
       ],
     }),
   },
-  // Autres navigations internes (ex: /publier, /admin) : NetworkFirst court
+  // Autres navigations publiques (ex: /publier) : NetworkFirst court
+  // Exclut /admin, /gerer/* (contient edit_token) et /api/* du cache navigateur
   {
-    matcher: ({ request, sameOrigin }) =>
-      sameOrigin && request.mode === "navigate",
+    matcher: ({ request, sameOrigin, url }) =>
+      sameOrigin &&
+      request.mode === "navigate" &&
+      !url.pathname.startsWith("/admin") &&
+      !url.pathname.startsWith("/gerer/") &&
+      !url.pathname.startsWith("/api/"),
     handler: new NetworkFirst({
       cacheName: PAGES_CACHE,
       networkTimeoutSeconds: 4,

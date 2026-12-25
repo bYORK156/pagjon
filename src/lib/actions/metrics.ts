@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.uuid();
 
 export async function trackContactClickAction(listingId: string): Promise<void> {
   const parsed = uuidSchema.safeParse(listingId);

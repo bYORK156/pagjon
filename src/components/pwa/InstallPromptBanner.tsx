@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, PlusSquare, Share, X } from "lucide-react";
 import {
   PWA_INSTALL_DISMISS_DAYS,
@@ -47,8 +47,19 @@ function isRecentlyDismissed(): boolean {
   }
 }
 
+const subscribeNoop = () => () => {};
+
+function getInitialIosEligible(): boolean {
+  return isIosSafari() && !isStandaloneMode() && !isRecentlyDismissed();
+}
+
 export function InstallPromptBanner() {
-  const [mode, setMode] = useState<BannerMode>("hidden");
+  const isIosEligible = useSyncExternalStore(
+    subscribeNoop,
+    getInitialIosEligible,
+    () => false,
+  );
+  const [dismissed, setDismissed] = useState(false);
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
 
@@ -60,20 +71,15 @@ export function InstallPromptBanner() {
     const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
       setDeferredPrompt(event as BeforeInstallPromptEvent);
-      setMode("android");
     };
 
     const handleAppInstalled = () => {
       setDeferredPrompt(null);
-      setMode("hidden");
+      setDismissed(true);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
-
-    if (isIosSafari()) {
-      setMode("ios");
-    }
 
     return () => {
       window.removeEventListener(
@@ -84,6 +90,14 @@ export function InstallPromptBanner() {
     };
   }, []);
 
+  const mode: BannerMode = dismissed
+    ? "hidden"
+    : deferredPrompt
+      ? "android"
+      : isIosEligible
+        ? "ios"
+        : "hidden";
+
   const handleDismiss = () => {
     try {
       window.localStorage.setItem(
@@ -93,7 +107,7 @@ export function InstallPromptBanner() {
     } catch {
       // Ignore storage errors (private browsing)
     }
-    setMode("hidden");
+    setDismissed(true);
   };
 
   const handleInstall = async () => {
@@ -101,7 +115,7 @@ export function InstallPromptBanner() {
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === "accepted") {
-      setMode("hidden");
+      setDismissed(true);
     }
     setDeferredPrompt(null);
   };

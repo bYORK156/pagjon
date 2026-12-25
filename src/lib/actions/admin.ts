@@ -3,6 +3,11 @@
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  checkRateLimit,
+  extractSafeStoragePath,
+  getClientIp,
+} from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { generateListingSlug, phoneSchema } from "@/lib/utils";
@@ -14,11 +19,19 @@ export interface AdminActionResult {
 }
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Adresse e-mail invalide"),
-  password: z.string().min(6, "Mot de passe trop court"),
+  email: z.string().trim().pipe(z.email("Adresse e-mail invalide")),
+  password: z.string().min(6, "Mot de passe trop court").max(128),
 });
 
-const uuidSchema = z.string().uuid("Identifiant invalide");
+const uuidSchema = z.uuid("Identifiant invalide");
+const listingStatusSchema = z.enum([
+  "pending",
+  "published",
+  "archived",
+  "rejected",
+]);
+const reportStatusSchema = z.enum(["open", "resolved", "dismissed"]);
+const booleanSchema = z.boolean();
 
 const quickSeedSchema = z.object({
   listing_type: z.enum(["pro", "annonce", "entraide"]),
@@ -54,16 +67,18 @@ async function requireAdmin(): Promise<boolean> {
   return user.app_metadata?.role === "admin";
 }
 
-function extractStoragePath(publicUrl: string, bucket: string): string | null {
-  const marker = `/storage/v1/object/public/${bucket}/`;
-  const idx = publicUrl.indexOf(marker);
-  if (idx === -1) return null;
-  return publicUrl.slice(idx + marker.length);
-}
-
 export async function adminSignInAction(
   formData: FormData,
 ): Promise<AdminActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("admin-login", ip, 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de tentatives. Réessayez dans quelques minutes.",
+    };
+  }
+
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -123,15 +138,16 @@ export async function toggleVerifyListingAction(
   }
 
   const idCheck = uuidSchema.safeParse(listingId);
-  if (!idCheck.success) {
-    return { success: false, message: "Identifiant de fiche invalide." };
+  const verifiedCheck = booleanSchema.safeParse(nextVerified);
+  if (!idCheck.success || !verifiedCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
   }
 
   try {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("listings")
-      .update({ is_verified: nextVerified })
+      .update({ is_verified: verifiedCheck.data })
       .eq("id", idCheck.data)
       .select("slug")
       .maybeSingle();
@@ -163,15 +179,16 @@ export async function setListingStatusAction(
   }
 
   const idCheck = uuidSchema.safeParse(listingId);
-  if (!idCheck.success) {
-    return { success: false, message: "Identifiant de fiche invalide." };
+  const statusCheck = listingStatusSchema.safeParse(nextStatus);
+  if (!idCheck.success || !statusCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
   }
 
   try {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("listings")
-      .update({ status: nextStatus })
+      .update({ status: statusCheck.data })
       .eq("id", idCheck.data)
       .select("slug")
       .maybeSingle();
@@ -224,7 +241,7 @@ export async function deleteListingByAdminAction(
     }
 
     const imagePaths = existing.image_urls
-      .map((url) => extractStoragePath(url, "listing-images"))
+      .map((url) => extractSafeStoragePath(url, "listing-images"))
       .filter((p): p is string => Boolean(p));
 
     if (imagePaths.length > 0) {
@@ -232,7 +249,10 @@ export async function deleteListingByAdminAction(
     }
 
     if (existing.audio_url) {
-      const audioPath = extractStoragePath(existing.audio_url, "listing-audio");
+      const audioPath = extractSafeStoragePath(
+        existing.audio_url,
+        "listing-audio",
+      );
       if (audioPath) {
         await admin.storage.from("listing-audio").remove([audioPath]);
       }
@@ -267,15 +287,16 @@ export async function updateReportStatusAction(
   }
 
   const idCheck = uuidSchema.safeParse(reportId);
-  if (!idCheck.success) {
-    return { success: false, message: "Identifiant de signalement invalide." };
+  const statusCheck = reportStatusSchema.safeParse(nextStatus);
+  if (!idCheck.success || !statusCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
   }
 
   try {
     const admin = createAdminClient();
     const { error } = await admin
       .from("reports")
-      .update({ status: nextStatus })
+      .update({ status: statusCheck.data })
       .eq("id", idCheck.data);
 
     if (error) {

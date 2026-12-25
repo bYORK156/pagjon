@@ -3,6 +3,13 @@
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  checkRateLimit,
+  extractSafeStoragePath,
+  getClientIp,
+  hasValidAudioSignature,
+  hasValidImageSignature,
+} from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateListingSlug, phoneSchema } from "@/lib/utils";
 import type { ListingStatus } from "@/types/database";
@@ -103,6 +110,8 @@ const tokenSchema = z
   .trim()
   .regex(/^[a-f0-9]{16,64}$/, "Lien de gestion invalide");
 
+const archiveStatusSchema = z.enum(["published", "archived"]);
+
 function getExtensionFromMime(mime: string, fallback: string): string {
   const map: Record<string, string> = {
     "image/webp": "webp",
@@ -149,6 +158,16 @@ export async function publishListingAction(
     return {
       success: false,
       error: "Requête rejetée.",
+    };
+  }
+
+  const ip = await getClientIp();
+  const rate = checkRateLimit("publish-listing", ip, 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      error:
+        "Trop de publications rapprochées. Merci de patienter quelques minutes.",
     };
   }
 
@@ -206,6 +225,7 @@ export async function publishListingAction(
       .slice(0, MAX_IMAGES);
 
     const imageUrls: string[] = [];
+    const uploadedImagePaths: string[] = [];
 
     for (let i = 0; i < imageFiles.length; i += 1) {
       const file = imageFiles[i];
@@ -228,6 +248,13 @@ export async function publishListingAction(
       const storagePath = `${slug}/${Date.now()}-${i}.${ext}`;
       const buffer = Buffer.from(await file.arrayBuffer());
 
+      if (!hasValidImageSignature(buffer, file.type)) {
+        return {
+          success: false,
+          error: "Fichier image invalide ou corrompu.",
+        };
+      }
+
       const { error: uploadError } = await admin.storage
         .from("listing-images")
         .upload(storagePath, buffer, {
@@ -236,12 +263,16 @@ export async function publishListingAction(
         });
 
       if (uploadError) {
+        if (uploadedImagePaths.length > 0) {
+          await admin.storage.from("listing-images").remove(uploadedImagePaths);
+        }
         return {
           success: false,
           error: "Échec de l'envoi d'une photo. Réessayez.",
         };
       }
 
+      uploadedImagePaths.push(storagePath);
       const { data: publicData } = admin.storage
         .from("listing-images")
         .getPublicUrl(storagePath);
@@ -250,6 +281,7 @@ export async function publishListingAction(
 
     // Upload optional voice note
     let audioUrl: string | null = null;
+    let uploadedAudioPath: string | null = null;
     const rawAudio = formData.get("audio");
     if (rawAudio instanceof File && rawAudio.size > 0) {
       const normalizedMime = normalizeAudioMime(rawAudio.type);
@@ -270,6 +302,13 @@ export async function publishListingAction(
       const audioPath = `${slug}/${Date.now()}.${ext}`;
       const audioBuffer = Buffer.from(await rawAudio.arrayBuffer());
 
+      if (!hasValidAudioSignature(audioBuffer, normalizedMime)) {
+        return {
+          success: false,
+          error: "Fichier audio invalide ou corrompu.",
+        };
+      }
+
       const { error: audioUploadError } = await admin.storage
         .from("listing-audio")
         .upload(audioPath, audioBuffer, {
@@ -278,12 +317,16 @@ export async function publishListingAction(
         });
 
       if (audioUploadError) {
+        if (uploadedImagePaths.length > 0) {
+          await admin.storage.from("listing-images").remove(uploadedImagePaths);
+        }
         return {
           success: false,
           error: "Échec de l'envoi de la note vocale. Réessayez.",
         };
       }
 
+      uploadedAudioPath = audioPath;
       const { data: publicAudio } = admin.storage
         .from("listing-audio")
         .getPublicUrl(audioPath);
@@ -311,6 +354,12 @@ export async function publishListingAction(
     });
 
     if (insertError) {
+      if (uploadedImagePaths.length > 0) {
+        await admin.storage.from("listing-images").remove(uploadedImagePaths);
+      }
+      if (uploadedAudioPath) {
+        await admin.storage.from("listing-audio").remove([uploadedAudioPath]);
+      }
       return {
         success: false,
         error: "Impossible de publier votre fiche pour le moment.",
@@ -351,6 +400,15 @@ export async function updateListingAction(
   editToken: string,
   formData: FormData,
 ): Promise<ManageActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("manage-listing", ip, 20, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de requêtes. Merci de réessayer dans quelques minutes.",
+    };
+  }
+
   const tokenCheck = tokenSchema.safeParse(editToken);
   if (!tokenCheck.success) {
     return { success: false, message: "Lien de gestion invalide." };
@@ -401,6 +459,10 @@ export async function updateListingAction(
       const ext = getExtensionFromMime(normalizedMime, "webm");
       const audioPath = `${existing.slug}/${Date.now()}.${ext}`;
       const audioBuffer = Buffer.from(await rawAudio.arrayBuffer());
+
+      if (!hasValidAudioSignature(audioBuffer, normalizedMime)) {
+        return { success: false, message: "Fichier audio invalide ou corrompu." };
+      }
 
       const { error: uploadError } = await admin.storage
         .from("listing-audio")
@@ -464,9 +526,19 @@ export async function toggleListingArchiveAction(
   editToken: string,
   nextStatus: "published" | "archived",
 ): Promise<ManageActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("manage-listing", ip, 20, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de requêtes. Merci de réessayer dans quelques minutes.",
+    };
+  }
+
   const tokenCheck = tokenSchema.safeParse(editToken);
-  if (!tokenCheck.success) {
-    return { success: false, message: "Lien de gestion invalide." };
+  const statusCheck = archiveStatusSchema.safeParse(nextStatus);
+  if (!tokenCheck.success || !statusCheck.success) {
+    return { success: false, message: "Paramètres de gestion invalides." };
   }
 
   try {
@@ -483,7 +555,7 @@ export async function toggleListingArchiveAction(
 
     const { error } = await admin
       .from("listings")
-      .update({ status: nextStatus })
+      .update({ status: statusCheck.data })
       .eq("id", existing.id);
 
     if (error) {
@@ -500,9 +572,9 @@ export async function toggleListingArchiveAction(
 
     return {
       success: true,
-      status: nextStatus,
+      status: statusCheck.data,
       message:
-        nextStatus === "archived"
+        statusCheck.data === "archived"
           ? "Votre fiche est maintenant marquée comme vendue / indisponible."
           : "Votre fiche est de nouveau en ligne.",
     };
@@ -511,16 +583,18 @@ export async function toggleListingArchiveAction(
   }
 }
 
-function extractStoragePath(publicUrl: string, bucket: string): string | null {
-  const marker = `/storage/v1/object/public/${bucket}/`;
-  const idx = publicUrl.indexOf(marker);
-  if (idx === -1) return null;
-  return publicUrl.slice(idx + marker.length);
-}
-
 export async function deleteListingAction(
   editToken: string,
 ): Promise<ManageActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("manage-listing", ip, 20, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de requêtes. Merci de réessayer dans quelques minutes.",
+    };
+  }
+
   const tokenCheck = tokenSchema.safeParse(editToken);
   if (!tokenCheck.success) {
     return { success: false, message: "Lien de gestion invalide." };
@@ -540,7 +614,7 @@ export async function deleteListingAction(
 
     // Best-effort media cleanup
     const imagePaths = existing.image_urls
-      .map((url) => extractStoragePath(url, "listing-images"))
+      .map((url) => extractSafeStoragePath(url, "listing-images"))
       .filter((p): p is string => Boolean(p));
 
     if (imagePaths.length > 0) {
@@ -548,7 +622,10 @@ export async function deleteListingAction(
     }
 
     if (existing.audio_url) {
-      const audioPath = extractStoragePath(existing.audio_url, "listing-audio");
+      const audioPath = extractSafeStoragePath(
+        existing.audio_url,
+        "listing-audio",
+      );
       if (audioPath) {
         await admin.storage.from("listing-audio").remove([audioPath]);
       }
