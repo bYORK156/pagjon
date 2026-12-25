@@ -1,9 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { Urbanist } from "next/font/google";
 import type { ReactNode } from "react";
 import { InstallPromptBanner } from "@/components/pwa/InstallPromptBanner";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/constants";
 import "./globals.css";
+
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-urbanist",
+  display: "swap",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -49,7 +57,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#15803D",
+  themeColor: "#EEF4FF",
 };
 
 interface RootLayoutProps {
@@ -58,12 +66,10 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="fr">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <html lang="fr" className={urbanist.variable}>
+      <body className="min-h-screen bg-ice-blue text-[#111111] font-sans antialiased">
         <OfflineIndicator />
-        <div className="mx-auto flex min-h-screen max-w-2xl flex-col bg-white shadow-sm">
-          {children}
-        </div>
+        <div className="flex min-h-screen flex-col">{children}</div>
         <InstallPromptBanner />
       </body>
     </html>

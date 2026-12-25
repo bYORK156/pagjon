@@ -199,6 +199,19 @@ GRANT SELECT ON public.locations TO anon, authenticated;
 GRANT SELECT ON public.public_listings TO anon, authenticated;
 GRANT INSERT ON public.reports TO anon, authenticated;
 
+-- Droits complets pour service_role (Server Actions serveur uniquement)
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.categories TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.locations TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.listings TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.reports TO service_role;
+GRANT SELECT ON public.public_listings TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.categories_id_seq TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.locations_id_seq TO service_role;
+
+-- Droits authenticated (filtrés par les policies RLS admin ci-dessous)
+GRANT INSERT, UPDATE, DELETE ON public.listings TO authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.reports TO authenticated;
+
 -- Les mutations sur listings (INSERT/UPDATE/DELETE) passent par des Server Actions
 -- utilisant SUPABASE_SERVICE_ROLE_KEY (protégées par Zod, honeypot et edit_token).
 -- Les admins authentifiés (app_metadata.role = 'admin') peuvent tout gérer.

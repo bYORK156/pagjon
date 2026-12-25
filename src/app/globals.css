@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+@theme inline {
+  /* Pajkom Stitch Design System Tokens */
+  --color-electric-lime: #deff2e;
+  --color-soft-lime: #f2ffad;
+  --color-deep-charcoal: #232323;
+  --color-charcoal-deep: #1c1c1e;
+  --color-charcoal-surface: #303030;
+  --color-steel-blue: #6b8499;
+  --color-ice-blue: #eef4ff;
+  --color-sky-wash: #dceaff;
+  --color-whatsapp: #16a34a;
+  --color-warning: #f59e0b;
+  --color-muted-gray: #64748b;
+  --color-surface-variant-text: #3a4858;
+  --color-dark-surface-variant-text: #c4c4c4;
+  --color-outline-variant: #e2e8f0;
+  --color-error-red: #ba1a1a;
+
+  /* Typography */
+  --font-sans: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Elevation */
+  --shadow-card: 0 8px 24px rgba(17, 17, 17, 0.04);
+}
+
 @layer base {
   html {
     font-size: 16px;
@@ -8,17 +34,9 @@
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family:
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      "Helvetica Neue",
-      Arial,
-      sans-serif;
+    background-color: #eef4ff;
+    color: #111111;
+    font-family: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -27,4 +45,8 @@
   a {
     touch-action: manipulation;
   }
+}
+
+.hero-wash {
+  background: radial-gradient(circle at 22% 0%, #dceaff 0%, #eef4ff 62%);
 }

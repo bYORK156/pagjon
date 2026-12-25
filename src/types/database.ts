@@ -21,7 +21,7 @@ export type ReportReason =
 
 export type ReportStatus = "open" | "resolved" | "dismissed";
 
-export interface CategoryRow {
+export type CategoryRow = {
   id: number;
   slug: string;
   name_fr: string;
@@ -30,21 +30,21 @@ export interface CategoryRow {
   icon_name: string;
   color_hex: string;
   display_order: number;
-}
+};
 
-export interface LocationRow {
+export type LocationRow = {
   id: number;
   island: IslandCode;
   island_label: string;
   city: string;
   slug: string;
-}
+};
 
 /**
  * Full row stored in PostgreSQL `listings` table.
  * NEVER expose `edit_token` in client responses.
  */
-export interface ListingRow {
+export type ListingRow = {
   id: string;
   slug: string;
   listing_type: ListingType;
@@ -67,7 +67,7 @@ export interface ListingRow {
   contact_clicks_count: number;
   created_at: string;
   updated_at: string;
-}
+};
 
 /**
  * Safe public projection of a listing (excludes `edit_token` and `user_id`).
@@ -79,14 +79,14 @@ export interface PublicListingWithRelations extends PublicListing {
   location: Pick<LocationRow, "id" | "island" | "island_label" | "city" | "slug">;
 }
 
-export interface ReportRow {
+export type ReportRow = {
   id: string;
   listing_id: string;
   reason: ReportReason;
   details: string | null;
   status: ReportStatus;
   created_at: string;
-}
+};
 
 export interface Database {
   public: {
