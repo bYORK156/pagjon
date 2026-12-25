@@ -1,6 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import {
+  AdminDashboard,
+  type AdminListingItem,
+  type AdminReportItem,
+} from "@/components/admin/AdminDashboard";
+import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { ISLANDS } from "@/lib/constants";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import type { CategoryRow, LocationRow } from "@/types/database";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Administration",
@@ -8,29 +18,107 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
-  return (
-    <main className="flex flex-1 flex-col px-4 py-6">
-      <Link
-        href="/"
-        className="inline-flex min-h-12 w-fit items-center gap-2 rounded-xl px-2 text-base font-semibold text-green-700 hover:bg-green-50"
-      >
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        <span>Retour</span>
-      </Link>
+export default async function AdminPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-      <div className="mt-6 flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-200 text-slate-800">
-          <ShieldCheck className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">
-          Administration
-        </h1>
-        <p className="mt-2 text-base text-slate-600">
-          Le back-office de modération (protégé par Supabase Auth) sera
-          implémenté en Phase 4.
-        </p>
-      </div>
-    </main>
+  if (!user || user.app_metadata?.role !== "admin") {
+    return <AdminLoginForm />;
+  }
+
+  const admin = createAdminClient();
+
+  const [categoriesRes, locationsRes, listingsRes, reportsRes] =
+    await Promise.all([
+      admin
+        .from("categories")
+        .select(
+          "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
+        )
+        .order("display_order", { ascending: true }),
+      admin
+        .from("locations")
+        .select("id, island, island_label, city, slug")
+        .order("city", { ascending: true }),
+      admin
+        .from("listings")
+        .select(
+          "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, views_count, contact_clicks_count, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(200),
+      admin
+        .from("reports")
+        .select("id, listing_id, reason, details, status, created_at")
+        .eq("status", "open")
+        .order("created_at", { ascending: false }),
+    ]);
+
+  const categories = (categoriesRes.data ?? []) as CategoryRow[];
+  const locations = (locationsRes.data ?? []) as LocationRow[];
+  const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const locationMap = new Map(locations.map((l) => [l.id, l]));
+
+  const listingRows = listingsRes.data ?? [];
+  const listingMap = new Map(listingRows.map((l) => [l.id, l]));
+
+  const adminListings: AdminListingItem[] = listingRows.map((row) => {
+    const loc = locationMap.get(row.location_id);
+    const cat = categoryMap.get(row.category_id);
+    const islandCode = loc?.island ?? "ngazidja";
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      listing_type: row.listing_type,
+      phone_number: row.phone_number,
+      island: islandCode,
+      islandShort:
+        ISLANDS.find((i) => i.code === islandCode)?.shortLabel ?? islandCode,
+      city: loc?.city ?? "",
+      categoryName: cat?.name_fr ?? "",
+      status: row.status,
+      is_verified: row.is_verified,
+      views_count: row.views_count,
+      contact_clicks_count: row.contact_clicks_count,
+      created_at: row.created_at,
+    };
+  });
+
+  const adminReports: AdminReportItem[] = (reportsRes.data ?? []).flatMap(
+    (rep) => {
+      const target = listingMap.get(rep.listing_id);
+      if (!target) return [];
+      const loc = locationMap.get(target.location_id);
+      const islandShort =
+        ISLANDS.find((i) => i.code === loc?.island)?.shortLabel ?? "";
+
+      return [
+        {
+          id: rep.id,
+          listing_id: rep.listing_id,
+          listingSlug: target.slug,
+          listingTitle: target.title,
+          listingPhone: target.phone_number,
+          islandShort,
+          reason: rep.reason,
+          details: rep.details,
+          created_at: rep.created_at,
+        },
+      ];
+    },
+  );
+
+  return (
+    <AdminDashboard
+      listings={adminListings}
+      reports={adminReports}
+      categories={categories}
+      locations={locations}
+      adminEmail={user.email ?? "admin"}
+    />
   );
 }

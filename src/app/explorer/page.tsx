@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ExplorerFilters } from "@/components/explorer/ExplorerFilters";
+import { ContactActionLink } from "@/components/listing/ContactActionLink";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, type NavTab } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
@@ -245,10 +246,10 @@ export default async function ExplorerPage({
 
                     <div className="grid grid-cols-2 gap-2.5">
                       {listing.has_whatsapp ? (
-                        <a
+                        <ContactActionLink
+                          listingId={listing.id}
                           href={buildWhatsAppUrl(listing.phone_number, waMessage)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          external
                           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white"
                         >
                           <MessageCircle
@@ -256,7 +257,7 @@ export default async function ExplorerPage({
                             aria-hidden="true"
                           />
                           <span>WhatsApp</span>
-                        </a>
+                        </ContactActionLink>
                       ) : (
                         <Link
                           href={`/fiche/${listing.slug}`}
@@ -265,13 +266,14 @@ export default async function ExplorerPage({
                           Voir la fiche
                         </Link>
                       )}
-                      <a
+                      <ContactActionLink
+                        listingId={listing.id}
                         href={buildTelUrl(listing.phone_number)}
                         className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111]"
                       >
                         <Phone className="h-4 w-4" aria-hidden="true" />
                         <span>Appeler</span>
-                      </a>
+                      </ContactActionLink>
                     </div>
                   </article>
                 );
@@ -397,13 +399,13 @@ export default async function ExplorerPage({
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-end gap-2">
                             {listing.has_whatsapp ? (
-                              <a
+                              <ContactActionLink
+                                listingId={listing.id}
                                 href={buildWhatsAppUrl(
                                   listing.phone_number,
                                   waMessage,
                                 )}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                external
                                 className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                               >
                                 <MessageCircle
@@ -411,15 +413,16 @@ export default async function ExplorerPage({
                                   aria-hidden="true"
                                 />
                                 <span>WhatsApp</span>
-                              </a>
+                              </ContactActionLink>
                             ) : null}
-                            <a
+                            <ContactActionLink
+                              listingId={listing.id}
                               href={buildTelUrl(listing.phone_number)}
                               className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-ice-blue"
                             >
                               <Phone className="h-4 w-4" aria-hidden="true" />
                               <span>Appeler</span>
-                            </a>
+                            </ContactActionLink>
                           </div>
                         </td>
                       </tr>

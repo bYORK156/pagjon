@@ -13,6 +13,7 @@ import {
   Store,
 } from "lucide-react";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
+import { ContactActionLink } from "@/components/listing/ContactActionLink";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
@@ -353,10 +354,10 @@ export default async function HomePage() {
 
                       <div className="flex shrink-0 items-center gap-2">
                         {listing.has_whatsapp ? (
-                          <a
+                          <ContactActionLink
+                            listingId={listing.id}
                             href={buildWhatsAppUrl(listing.phone_number, waMessage)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            external
                             className={cn(
                               "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold sm:flex-none",
                               isFirst
@@ -369,15 +370,16 @@ export default async function HomePage() {
                               aria-hidden="true"
                             />
                             <span>WhatsApp</span>
-                          </a>
+                          </ContactActionLink>
                         ) : (
-                          <a
+                          <ContactActionLink
+                            listingId={listing.id}
                             href={buildTelUrl(listing.phone_number)}
                             className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-charcoal-deep hover:bg-soft-lime sm:flex-none"
                           >
                             <Phone className="h-4 w-4" aria-hidden="true" />
                             <span>Appeler</span>
-                          </a>
+                          </ContactActionLink>
                         )}
                       </div>
                     </div>

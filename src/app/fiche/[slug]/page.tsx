@@ -11,8 +11,10 @@ import {
 } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { AudioPlayer } from "@/components/listing/AudioPlayer";
+import { ContactActionLink } from "@/components/listing/ContactActionLink";
 import { ReportListingModal } from "@/components/listing/ReportListingModal";
 import { ShareListingButton } from "@/components/listing/ShareListingButton";
+import { trackListingViewAction } from "@/lib/actions/metrics";
 import { ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
 import {
@@ -87,6 +89,8 @@ export default async function ListingDetailPage({
   if (!listing) {
     notFound();
   }
+
+  void trackListingViewAction(listing.id);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const canonicalUrl = `${siteUrl.replace(/\/$/, "")}/fiche/${listing.slug}`;
@@ -261,10 +265,10 @@ export default async function ListingDetailPage({
             {/* Desktop inline CTA buttons */}
             <div className="hidden grid-cols-2 gap-3 pt-2 lg:grid">
               {listing.has_whatsapp ? (
-                <a
+                <ContactActionLink
+                  listingId={listing.id}
                   href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  external
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02]"
                 >
                   <MessageCircle
@@ -272,9 +276,10 @@ export default async function ListingDetailPage({
                     aria-hidden="true"
                   />
                   <span>WhatsApp</span>
-                </a>
+                </ContactActionLink>
               ) : null}
-              <a
+              <ContactActionLink
+                listingId={listing.id}
                 href={telUrl}
                 className={
                   listing.has_whatsapp
@@ -284,7 +289,7 @@ export default async function ListingDetailPage({
               >
                 <Phone className="h-5 w-5" aria-hidden="true" />
                 <span>Appeler</span>
-              </a>
+              </ContactActionLink>
             </div>
           </section>
 
@@ -299,10 +304,10 @@ export default async function ListingDetailPage({
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-white p-3 lg:hidden">
         <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2.5">
           {listing.has_whatsapp ? (
-            <a
+            <ContactActionLink
+              listingId={listing.id}
               href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              external
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep"
             >
               <MessageCircle
@@ -310,9 +315,10 @@ export default async function ListingDetailPage({
                 aria-hidden="true"
               />
               <span>WhatsApp</span>
-            </a>
+            </ContactActionLink>
           ) : null}
-          <a
+          <ContactActionLink
+            listingId={listing.id}
             href={telUrl}
             className={
               listing.has_whatsapp
@@ -322,7 +328,7 @@ export default async function ListingDetailPage({
           >
             <Phone className="h-5 w-5" aria-hidden="true" />
             <span>Appeler</span>
-          </a>
+          </ContactActionLink>
         </div>
       </div>
     </div>
