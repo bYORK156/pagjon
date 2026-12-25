@@ -1,0 +1,93 @@
+import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
+import { CacheFirst, ExpirationPlugin, NetworkFirst, Serwist } from "serwist";
+
+declare global {
+  interface WorkerGlobalScope extends SerwistGlobalConfig {
+    __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
+  }
+}
+
+declare const self: ServiceWorkerGlobalScope;
+
+const STATIC_CACHE = "pajkom-static-v1";
+const PAGES_CACHE = "pajkom-pages-v1";
+
+const runtimeCaching: RuntimeCaching[] = [
+  // Assets statiques (JS, CSS, icônes, logo, polices) : CacheFirst
+  {
+    matcher: ({ request, sameOrigin, url }) =>
+      sameOrigin &&
+      (request.destination === "style" ||
+        request.destination === "script" ||
+        request.destination === "font" ||
+        request.destination === "image" ||
+        url.pathname.startsWith("/_next/static/") ||
+        url.pathname.startsWith("/icons/")),
+    handler: new CacheFirst({
+      cacheName: STATIC_CACHE,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 80,
+          maxAgeSeconds: 30 * 24 * 60 * 60, // 30 jours
+          maxAgeFrom: "last-used",
+        }),
+      ],
+    }),
+  },
+  // Pages de consultation récentes (/, /explorer, /fiche/*) : NetworkFirst avec fallback cache
+  {
+    matcher: ({ request, sameOrigin, url }) =>
+      sameOrigin &&
+      request.mode === "navigate" &&
+      (url.pathname === "/" ||
+        url.pathname.startsWith("/explorer") ||
+        url.pathname.startsWith("/fiche/")),
+    handler: new NetworkFirst({
+      cacheName: PAGES_CACHE,
+      networkTimeoutSeconds: 4,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 40,
+          maxAgeSeconds: 7 * 24 * 60 * 60, // 7 jours
+          maxAgeFrom: "last-used",
+        }),
+      ],
+    }),
+  },
+  // Autres navigations internes (ex: /publier, /admin) : NetworkFirst court
+  {
+    matcher: ({ request, sameOrigin }) =>
+      sameOrigin && request.mode === "navigate",
+    handler: new NetworkFirst({
+      cacheName: PAGES_CACHE,
+      networkTimeoutSeconds: 4,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 20,
+          maxAgeSeconds: 24 * 60 * 60, // 24 heures
+          maxAgeFrom: "last-used",
+        }),
+      ],
+    }),
+  },
+];
+
+const serwist = new Serwist({
+  precacheEntries: self.__SW_MANIFEST,
+  skipWaiting: true,
+  clientsClaim: true,
+  navigationPreload: true,
+  runtimeCaching,
+  fallbacks: {
+    entries: [
+      {
+        url: "/offline",
+        matcher({ request }) {
+          return request.destination === "document";
+        },
+      },
+    ],
+  },
+});
+
+serwist.addEventListeners();

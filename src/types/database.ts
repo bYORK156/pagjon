@@ -1,0 +1,199 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type ListingType = "pro" | "annonce" | "entraide";
+
+export type ListingStatus = "pending" | "published" | "archived" | "rejected";
+
+export type IslandCode = "ngazidja" | "ndzuwani" | "mwali" | "diaspora";
+
+export type ReportReason =
+  | "faux_numero"
+  | "arnaque"
+  | "contenu_inapproprie"
+  | "deja_vendu"
+  | "autre";
+
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export interface CategoryRow {
+  id: number;
+  slug: string;
+  name_fr: string;
+  name_km: string | null;
+  listing_type: ListingType;
+  icon_name: string;
+  color_hex: string;
+  display_order: number;
+}
+
+export interface LocationRow {
+  id: number;
+  island: IslandCode;
+  island_label: string;
+  city: string;
+  slug: string;
+}
+
+/**
+ * Full row stored in PostgreSQL `listings` table.
+ * NEVER expose `edit_token` in client responses.
+ */
+export interface ListingRow {
+  id: string;
+  slug: string;
+  listing_type: ListingType;
+  category_id: number;
+  title: string;
+  description: string | null;
+  price_kmf: number | null;
+  location_id: number;
+  landmark: string | null;
+  phone_number: string;
+  has_whatsapp: boolean;
+  contact_name: string | null;
+  image_urls: string[];
+  audio_url: string | null;
+  user_id: string | null;
+  edit_token: string;
+  status: ListingStatus;
+  is_verified: boolean;
+  views_count: number;
+  contact_clicks_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Safe public projection of a listing (excludes `edit_token` and `user_id`).
+ */
+export type PublicListing = Omit<ListingRow, "edit_token" | "user_id">;
+
+export interface PublicListingWithRelations extends PublicListing {
+  category: Pick<CategoryRow, "id" | "slug" | "name_fr" | "icon_name" | "color_hex">;
+  location: Pick<LocationRow, "id" | "island" | "island_label" | "city" | "slug">;
+}
+
+export interface ReportRow {
+  id: string;
+  listing_id: string;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  created_at: string;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      categories: {
+        Row: CategoryRow;
+        Insert: Omit<CategoryRow, "id"> & { id?: number };
+        Update: Partial<Omit<CategoryRow, "id">>;
+        Relationships: [];
+      };
+      locations: {
+        Row: LocationRow;
+        Insert: Omit<LocationRow, "id"> & { id?: number };
+        Update: Partial<Omit<LocationRow, "id">>;
+        Relationships: [];
+      };
+      listings: {
+        Row: ListingRow;
+        Insert: {
+          id?: string;
+          slug: string;
+          listing_type: ListingType;
+          category_id: number;
+          title: string;
+          description?: string | null;
+          price_kmf?: number | null;
+          location_id: number;
+          landmark?: string | null;
+          phone_number: string;
+          has_whatsapp?: boolean;
+          contact_name?: string | null;
+          image_urls?: string[];
+          audio_url?: string | null;
+          user_id?: string | null;
+          edit_token: string;
+          status?: ListingStatus;
+          is_verified?: boolean;
+          views_count?: number;
+          contact_clicks_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Omit<ListingRow, "id" | "created_at">
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "listings_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listings_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reports: {
+        Row: ReportRow;
+        Insert: {
+          id?: string;
+          listing_id: string;
+          reason: ReportReason;
+          details?: string | null;
+          status?: ReportStatus;
+          created_at?: string;
+        };
+        Update: Partial<Omit<ReportRow, "id" | "created_at">>;
+        Relationships: [
+          {
+            foreignKeyName: "reports_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      public_listings: {
+        Row: PublicListing;
+        Relationships: [
+          {
+            foreignKeyName: "listings_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listings_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+}
