@@ -1,0 +1,644 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  HeartHandshake,
+  Loader2,
+  Megaphone,
+  MessageCircle,
+} from "lucide-react";
+import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
+import { ImageUploader } from "@/components/publish/ImageUploader";
+import { PublishSuccess } from "@/components/publish/PublishSuccess";
+import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
+import {
+  publishListingAction,
+  type PublishedListingSummary,
+} from "@/lib/actions/listings";
+import { ISLANDS } from "@/lib/constants";
+import { buildWhatsAppUrl, cn } from "@/lib/utils";
+import type {
+  CategoryRow,
+  IslandCode,
+  ListingType,
+  LocationRow,
+} from "@/types/database";
+
+interface PublishFormProps {
+  categories: CategoryRow[];
+  locations: LocationRow[];
+  siteUrl: string;
+  adminWhatsApp?: string | null;
+}
+
+type StepNumber = 1 | 2 | 3;
+
+export function PublishForm({
+  categories,
+  locations,
+  siteUrl,
+  adminWhatsApp,
+}: PublishFormProps) {
+  const [step, setStep] = useState<StepNumber>(1);
+  const [listingType, setListingType] = useState<ListingType>("pro");
+  const [categoryId, setCategoryId] = useState<number>(
+    categories.find((c) => c.listing_type === "pro")?.id ??
+      categories[0]?.id ??
+      0,
+  );
+  const [island, setIsland] = useState<IslandCode>("ngazidja");
+  const islandLocations = useMemo(
+    () => locations.filter((l) => l.island === island),
+    [locations, island],
+  );
+  const [locationId, setLocationId] = useState<number>(
+    locations.find((l) => l.island === "ngazidja")?.id ??
+      locations[0]?.id ??
+      0,
+  );
+
+  const [title, setTitle] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [hasWhatsApp, setHasWhatsApp] = useState(true);
+  const [priceKmf, setPriceKmf] = useState("");
+  const [description, setDescription] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
+
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+
+  const [error, setError] = useState<string | null>(null);
+  const [published, setPublished] = useState<PublishedListingSummary | null>(
+    null,
+  );
+  const [isPending, startTransition] = useTransition();
+
+  const helpWhatsAppUrl =
+    adminWhatsApp && !adminWhatsApp.includes("X")
+      ? buildWhatsAppUrl(
+          adminWhatsApp,
+          "Bonjour Pajkom, je préfère vous envoyer un vocal WhatsApp pour créer ma fiche.",
+        )
+      : null;
+
+  function handleSelectType(nextType: ListingType) {
+    setListingType(nextType);
+    const matchingCat = categories.find((c) => c.listing_type === nextType);
+    if (matchingCat) {
+      setCategoryId(matchingCat.id);
+    }
+  }
+
+  function handleSelectIsland(nextIsland: IslandCode) {
+    setIsland(nextIsland);
+    const firstCity = locations.find((l) => l.island === nextIsland);
+    if (firstCity) {
+      setLocationId(firstCity.id);
+    }
+  }
+
+  function goToStep(next: StepNumber) {
+    setError(null);
+    if (next === 3) {
+      if (title.trim().length < 3) {
+        setError("Indiquez un titre d'au moins 3 caractères.");
+        return;
+      }
+      if (phoneNumber.replace(/\D/g, "").length < 7) {
+        setError("Indiquez un numéro de téléphone valide.");
+        return;
+      }
+    }
+    setStep(next);
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    if (title.trim().length < 3) {
+      setError("Indiquez un titre d'au moins 3 caractères.");
+      setStep(2);
+      return;
+    }
+    if (phoneNumber.replace(/\D/g, "").length < 7) {
+      setError("Indiquez un numéro de téléphone valide (ex : 331 23 45).");
+      setStep(2);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.set("listing_type", listingType);
+    formData.set("category_id", String(categoryId));
+    formData.set("title", title.trim());
+    formData.set("contact_name", contactName.trim());
+    formData.set("location_id", String(locationId));
+    formData.set("landmark", landmark.trim());
+    formData.set("phone_number", phoneNumber.trim());
+    formData.set("has_whatsapp", hasWhatsApp ? "true" : "false");
+    formData.set("price_kmf", priceKmf.trim());
+    formData.set("description", description.trim());
+    formData.set("website", website);
+
+    if (audioFile) {
+      formData.set("audio", audioFile);
+    }
+    for (const file of imageFiles) {
+      formData.append("images", file);
+    }
+
+    startTransition(async () => {
+      const result = await publishListingAction(formData);
+      if (result.success && result.listing) {
+        setPublished(result.listing);
+      } else {
+        setError(result.error ?? "Impossible de publier la fiche.");
+      }
+    });
+  }
+
+  if (published) {
+    return <PublishSuccess listing={published} siteUrl={siteUrl} />;
+  }
+
+  const phonePrefix = island === "diaspora" ? "Intl" : "+269";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-ice-blue">
+      {/* Header matching Stitch PublierExpress & PublierExpressDesktop */}
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
+        <Link
+          href="/"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-3.5 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime md:px-5"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span className="hidden sm:inline">Annuler</span>
+        </Link>
+
+        {/* Desktop 3-Step Pill Progress Bar */}
+        <div
+          role="tablist"
+          aria-label="Étapes de publication"
+          className="hidden items-center gap-1 rounded-full bg-deep-charcoal p-1 lg:inline-flex"
+        >
+          {(
+            [
+              { n: 1, label: "1. Catégorie" },
+              { n: 2, label: "2. Contact" },
+              { n: 3, label: "3. Vocal/Photo" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.n}
+              type="button"
+              role="tab"
+              aria-selected={step === item.n}
+              onClick={() => goToStep(item.n)}
+              className={cn(
+                "min-h-11 rounded-full px-5 text-sm font-medium transition-colors",
+                step === item.n
+                  ? "bg-electric-lime font-semibold text-charcoal-deep"
+                  : "text-white hover:text-electric-lime",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <h1 className="text-lg font-semibold text-[#111111] lg:hidden">
+          Publier sur Pajkom
+        </h1>
+
+        <span className="rounded-full bg-soft-lime px-3.5 py-1.5 text-xs font-semibold text-charcoal-deep">
+          100% Gratuit
+        </span>
+      </header>
+
+      <form
+        onSubmit={handleSubmit}
+        className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-5 px-4 py-3 pb-10 md:px-6 md:py-5 lg:grid-cols-12 lg:gap-6"
+      >
+        {/* Honeypot anti-spam */}
+        <input
+          type="text"
+          name="website"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          className="hidden"
+          aria-hidden="true"
+        />
+
+        {/* Mobile 3-Step Pill Bar */}
+        <div
+          role="tablist"
+          aria-label="Étapes de publication"
+          className="grid grid-cols-3 gap-1 rounded-full bg-deep-charcoal p-1 lg:hidden"
+        >
+          {(
+            [
+              { n: 1, label: "1. Type" },
+              { n: 2, label: "2. Contact" },
+              { n: 3, label: "3. Média" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.n}
+              type="button"
+              role="tab"
+              aria-selected={step === item.n}
+              onClick={() => goToStep(item.n)}
+              className={cn(
+                "min-h-11 rounded-full px-2 text-xs font-medium transition-colors sm:text-sm",
+                step === item.n
+                  ? "bg-electric-lime font-semibold text-charcoal-deep"
+                  : "text-white",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Left 7 Cols on Desktop (Step 1 + Step 2) */}
+        <div className="flex flex-col gap-5 lg:col-span-7">
+          {/* Step 1: Type & Category */}
+          <section
+            className={cn(
+              "flex flex-col gap-4",
+              step !== 1 ? "hidden lg:flex" : "flex",
+            )}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(
+                [
+                  {
+                    key: "pro" as const,
+                    title: "Professionnel",
+                    subtitle: "Artisan, santé, taxi",
+                    Icon: Briefcase,
+                  },
+                  {
+                    key: "annonce" as const,
+                    title: "Petite annonce",
+                    subtitle: "Vente, immo, emploi",
+                    Icon: Megaphone,
+                  },
+                  {
+                    key: "entraide" as const,
+                    title: "Entraide",
+                    subtitle: "Trajet, colis, aide",
+                    Icon: HeartHandshake,
+                  },
+                ] as const
+              ).map(({ key, title: cardTitle, subtitle, Icon }) => {
+                const isSelected = listingType === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSelectType(key)}
+                    className={cn(
+                      "flex min-h-20 items-center gap-3 rounded-[24px] p-4 text-left transition-colors sm:flex-col sm:items-start",
+                      isSelected
+                        ? "border-2 border-deep-charcoal bg-soft-lime"
+                        : "border border-outline-variant bg-white hover:bg-ice-blue/60",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
+                        isSelected
+                          ? "bg-deep-charcoal text-electric-lime"
+                          : "bg-ice-blue text-[#111111]",
+                      )}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-base font-semibold text-[#111111]">
+                        {cardTitle}
+                      </p>
+                      <p className="text-xs text-surface-variant-text">
+                        {subtitle}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-4 md:p-5">
+              <h2 className="text-lg font-semibold text-[#111111]">
+                Choisissez une catégorie
+              </h2>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {categories.map((cat) => {
+                  const isSelected = cat.id === categoryId;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategoryId(cat.id)}
+                      className={cn(
+                        "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-colors",
+                        isSelected
+                          ? "bg-electric-lime font-semibold text-charcoal-deep"
+                          : "bg-ice-blue text-[#111111] hover:bg-sky-wash",
+                      )}
+                    >
+                      <CategoryIcon name={cat.icon_name} className="h-5 w-5" />
+                      <span className="text-xs font-medium leading-tight">
+                        {shortCategoryLabel(cat.slug, cat.name_fr)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goToStep(2)}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-deep-charcoal text-base font-semibold text-white lg:hidden"
+            >
+              <span>Continuer</span>
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </section>
+
+          {/* Step 2: Information, Island & Contact */}
+          <section
+            className={cn(
+              "flex flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-5 md:p-6",
+              step !== 2 ? "hidden lg:flex" : "flex",
+            )}
+          >
+            <h2 className="text-xl font-semibold text-[#111111]">
+              Informations &amp; Localisation
+            </h2>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label
+                  htmlFor="publish-title"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Titre de votre fiche *
+                </label>
+                <input
+                  id="publish-title"
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ex : Moussa Plomberie & Sanitaire"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <span className="text-sm font-medium text-[#111111]">Île *</span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {ISLANDS.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => handleSelectIsland(item.code)}
+                      className={cn(
+                        "min-h-12 rounded-full text-sm font-medium transition-colors",
+                        island === item.code
+                          ? "bg-electric-lime font-semibold text-charcoal-deep"
+                          : "border border-outline-variant bg-ice-blue text-[#111111] hover:bg-sky-wash",
+                      )}
+                    >
+                      {item.shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="publish-city"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Ville *
+                </label>
+                <select
+                  id="publish-city"
+                  value={locationId}
+                  onChange={(e) => setLocationId(Number(e.target.value))}
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                >
+                  {islandLocations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="publish-landmark"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Repère local
+                </label>
+                <input
+                  id="publish-landmark"
+                  type="text"
+                  value={landmark}
+                  onChange={(e) => setLandmark(e.target.value)}
+                  placeholder="Ex : En face de la station Total"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="publish-phone"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Numéro de téléphone *
+                </label>
+                <div className="flex overflow-hidden rounded-2xl border border-outline-variant bg-ice-blue focus-within:border-deep-charcoal focus-within:bg-white">
+                  <span className="inline-flex min-h-12 items-center bg-sky-wash px-3.5 text-sm font-semibold text-[#111111]">
+                    {phonePrefix}
+                  </span>
+                  <input
+                    id="publish-phone"
+                    type="tel"
+                    required
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder={
+                      island === "diaspora" ? "+33 6 12 34 56 78" : "331 23 45"
+                    }
+                    className="min-h-12 w-full flex-1 border-0 bg-transparent px-3.5 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:outline-none focus:ring-0"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="publish-price"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Tarif en KMF (optionnel)
+                </label>
+                <input
+                  id="publish-price"
+                  type="text"
+                  inputMode="numeric"
+                  value={priceKmf}
+                  onChange={(e) => setPriceKmf(e.target.value)}
+                  placeholder="Ex : 25 000"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="publish-contact"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Votre prénom / nom (optionnel)
+                </label>
+                <input
+                  id="publish-contact"
+                  type="text"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  placeholder="Ex : Moussa"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 self-end rounded-2xl bg-ice-blue px-4">
+                <input
+                  type="checkbox"
+                  checked={hasWhatsApp}
+                  onChange={(e) => setHasWhatsApp(e.target.checked)}
+                  className="h-5 w-5 rounded accent-deep-charcoal"
+                />
+                <span className="text-sm font-medium text-[#111111]">
+                  Disponible sur WhatsApp
+                </span>
+              </label>
+
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label
+                  htmlFor="publish-description"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Description courte (optionnel si vous mettez un vocal)
+                </label>
+                <textarea
+                  id="publish-description"
+                  rows={3}
+                  maxLength={1000}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Expliquez brièvement votre service ou ce que vous proposez..."
+                  className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => goToStep(1)}
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-outline-variant bg-white text-sm font-semibold text-[#111111]"
+              >
+                Précédent
+              </button>
+              <button
+                type="button"
+                onClick={() => goToStep(3)}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-deep-charcoal text-sm font-semibold text-white"
+              >
+                <span>Suivant</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Right 5 Cols on Desktop (Step 3: Vocal, Photo & Submit) */}
+        <aside
+          className={cn(
+            "flex flex-col gap-4 lg:col-span-5",
+            step !== 3 ? "hidden lg:flex" : "flex",
+          )}
+        >
+          <VoiceRecorder onChange={setAudioFile} variant="bento" />
+
+          <ImageUploader onChange={setImageFiles} />
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-2xl border border-error-red/30 bg-white px-4 py-3 text-sm font-medium text-error-red"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-electric-lime px-6 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-60"
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>Publication en cours...</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <span>Publier gratuitement</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => goToStep(2)}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white text-sm font-semibold text-[#111111] lg:hidden"
+          >
+            Retour aux informations
+          </button>
+
+          {/* Anti-literacy WhatsApp safety net */}
+          {helpWhatsAppUrl ? (
+            <a
+              href={helpWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-3 text-center text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+            >
+              <MessageCircle
+                className="h-4 w-4 shrink-0 text-whatsapp"
+                aria-hidden="true"
+              />
+              <span>Vous préférez envoyer un vocal WhatsApp ?</span>
+            </a>
+          ) : null}
+        </aside>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,580 @@
+"use server";
+
+import { randomBytes } from "crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { generateListingSlug, phoneSchema } from "@/lib/utils";
+import type { ListingStatus } from "@/types/database";
+
+const MAX_IMAGES = 3;
+const MAX_IMAGE_BYTES = 512_000; // 500 Ko
+const MAX_AUDIO_BYTES = 1_048_576; // 1 Mo
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
+const ALLOWED_AUDIO_TYPES = new Set([
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/ogg",
+  "audio/x-m4a",
+]);
+
+const publishSchema = z.object({
+  listing_type: z.enum(["pro", "annonce", "entraide"]),
+  category_id: z.coerce.number().int().positive("Choisissez une catégorie"),
+  title: z
+    .string()
+    .trim()
+    .min(3, "Le titre doit contenir au moins 3 caractères")
+    .max(100, "Maximum 100 caractères"),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Maximum 1000 caractères")
+    .optional()
+    .or(z.literal("")),
+  price_kmf: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => {
+      if (!val) return null;
+      const digits = val.replace(/\D/g, "");
+      if (!digits) return null;
+      const parsed = Number.parseInt(digits, 10);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+    }),
+  location_id: z.coerce.number().int().positive("Choisissez une ville"),
+  landmark: z
+    .string()
+    .trim()
+    .max(160, "Maximum 160 caractères")
+    .optional()
+    .or(z.literal("")),
+  phone_number: phoneSchema,
+  has_whatsapp: z.boolean(),
+  contact_name: z
+    .string()
+    .trim()
+    .max(80, "Maximum 80 caractères")
+    .optional()
+    .or(z.literal("")),
+  website: z.string().optional().default(""),
+});
+
+const updateSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(3, "Le titre doit contenir au moins 3 caractères")
+    .max(100, "Maximum 100 caractères"),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Maximum 1000 caractères")
+    .optional()
+    .or(z.literal("")),
+  price_kmf: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => {
+      if (!val) return null;
+      const digits = val.replace(/\D/g, "");
+      if (!digits) return null;
+      const parsed = Number.parseInt(digits, 10);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+    }),
+  landmark: z
+    .string()
+    .trim()
+    .max(160, "Maximum 160 caractères")
+    .optional()
+    .or(z.literal("")),
+  phone_number: phoneSchema,
+  has_whatsapp: z.boolean(),
+});
+
+const tokenSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-f0-9]{16,64}$/, "Lien de gestion invalide");
+
+function getExtensionFromMime(mime: string, fallback: string): string {
+  const map: Record<string, string> = {
+    "image/webp": "webp",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "audio/webm": "webm",
+    "audio/mp4": "mp4",
+    "audio/x-m4a": "mp4",
+    "audio/mpeg": "mp3",
+    "audio/ogg": "ogg",
+  };
+  return map[mime] ?? fallback;
+}
+
+function normalizeAudioMime(rawMime: string): string {
+  const base = rawMime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (base === "audio/x-m4a") return "audio/mp4";
+  return base;
+}
+
+export interface PublishedListingSummary {
+  slug: string;
+  title: string;
+  phoneNumber: string;
+  islandLabel: string;
+  city: string;
+  imageUrl: string | null;
+  editToken: string;
+}
+
+export interface PublishActionResult {
+  success: boolean;
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  listing?: PublishedListingSummary;
+}
+
+export async function publishListingAction(
+  formData: FormData,
+): Promise<PublishActionResult> {
+  // Anti-spam honeypot
+  const honeypot = String(formData.get("website") ?? "").trim();
+  if (honeypot.length > 0) {
+    return {
+      success: false,
+      error: "Requête rejetée.",
+    };
+  }
+
+  const parsed = publishSchema.safeParse({
+    listing_type: formData.get("listing_type"),
+    category_id: formData.get("category_id"),
+    title: formData.get("title"),
+    description: formData.get("description") ?? "",
+    price_kmf: formData.get("price_kmf") ?? "",
+    location_id: formData.get("location_id"),
+    landmark: formData.get("landmark") ?? "",
+    phone_number: formData.get("phone_number"),
+    has_whatsapp: formData.get("has_whatsapp") === "true",
+    contact_name: formData.get("contact_name") ?? "",
+    website: honeypot,
+  });
+
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      if (!fieldErrors[key]) {
+        fieldErrors[key] = issue.message;
+      }
+    }
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Vérifiez les champs du formulaire.",
+      fieldErrors,
+    };
+  }
+
+  const data = parsed.data;
+
+  try {
+    const admin = createAdminClient();
+    const slug = generateListingSlug(data.title);
+    const editToken = randomBytes(16).toString("hex");
+
+    // Fetch location metadata for confirmation preview
+    const { data: loc } = await admin
+      .from("locations")
+      .select("island_label, city")
+      .eq("id", data.location_id)
+      .maybeSingle();
+
+    if (!loc) {
+      return { success: false, error: "Ville invalide." };
+    }
+
+    // Upload up to 3 compressed images
+    const imageFiles = formData
+      .getAll("images")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0)
+      .slice(0, MAX_IMAGES);
+
+    const imageUrls: string[] = [];
+
+    for (let i = 0; i < imageFiles.length; i += 1) {
+      const file = imageFiles[i];
+      if (!file) continue;
+
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        return {
+          success: false,
+          error: "Format photo non accepté (WebP, JPEG ou PNG uniquement).",
+        };
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        return {
+          success: false,
+          error: "Chaque photo doit faire moins de 500 Ko.",
+        };
+      }
+
+      const ext = getExtensionFromMime(file.type, "webp");
+      const storagePath = `${slug}/${Date.now()}-${i}.${ext}`;
+      const buffer = Buffer.from(await file.arrayBuffer());
+
+      const { error: uploadError } = await admin.storage
+        .from("listing-images")
+        .upload(storagePath, buffer, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        return {
+          success: false,
+          error: "Échec de l'envoi d'une photo. Réessayez.",
+        };
+      }
+
+      const { data: publicData } = admin.storage
+        .from("listing-images")
+        .getPublicUrl(storagePath);
+      imageUrls.push(publicData.publicUrl);
+    }
+
+    // Upload optional voice note
+    let audioUrl: string | null = null;
+    const rawAudio = formData.get("audio");
+    if (rawAudio instanceof File && rawAudio.size > 0) {
+      const normalizedMime = normalizeAudioMime(rawAudio.type);
+      if (!ALLOWED_AUDIO_TYPES.has(normalizedMime)) {
+        return {
+          success: false,
+          error: "Format audio non supporté.",
+        };
+      }
+      if (rawAudio.size > MAX_AUDIO_BYTES) {
+        return {
+          success: false,
+          error: "La note vocale dépasse la taille maximale (1 Mo).",
+        };
+      }
+
+      const ext = getExtensionFromMime(normalizedMime, "webm");
+      const audioPath = `${slug}/${Date.now()}.${ext}`;
+      const audioBuffer = Buffer.from(await rawAudio.arrayBuffer());
+
+      const { error: audioUploadError } = await admin.storage
+        .from("listing-audio")
+        .upload(audioPath, audioBuffer, {
+          contentType: normalizedMime,
+          upsert: false,
+        });
+
+      if (audioUploadError) {
+        return {
+          success: false,
+          error: "Échec de l'envoi de la note vocale. Réessayez.",
+        };
+      }
+
+      const { data: publicAudio } = admin.storage
+        .from("listing-audio")
+        .getPublicUrl(audioPath);
+      audioUrl = publicAudio.publicUrl;
+    }
+
+    // Insert listing
+    const { error: insertError } = await admin.from("listings").insert({
+      slug,
+      listing_type: data.listing_type,
+      category_id: data.category_id,
+      title: data.title,
+      description: data.description ? data.description : null,
+      price_kmf: data.price_kmf,
+      location_id: data.location_id,
+      landmark: data.landmark ? data.landmark : null,
+      phone_number: data.phone_number,
+      has_whatsapp: data.has_whatsapp,
+      contact_name: data.contact_name ? data.contact_name : null,
+      image_urls: imageUrls,
+      audio_url: audioUrl,
+      edit_token: editToken,
+      status: "published",
+      is_verified: false,
+    });
+
+    if (insertError) {
+      return {
+        success: false,
+        error: "Impossible de publier votre fiche pour le moment.",
+      };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/explorer");
+
+    return {
+      success: true,
+      listing: {
+        slug,
+        title: data.title,
+        phoneNumber: data.phone_number,
+        islandLabel: loc.island_label,
+        city: loc.city,
+        imageUrl: imageUrls[0] ?? null,
+        editToken,
+      },
+    };
+  } catch {
+    return {
+      success: false,
+      error: "Erreur serveur lors de la publication. Vérifiez votre connexion.",
+    };
+  }
+}
+
+export interface ManageActionResult {
+  success: boolean;
+  message: string;
+  status?: ListingStatus;
+  audioUrl?: string | null;
+}
+
+export async function updateListingAction(
+  editToken: string,
+  formData: FormData,
+): Promise<ManageActionResult> {
+  const tokenCheck = tokenSchema.safeParse(editToken);
+  if (!tokenCheck.success) {
+    return { success: false, message: "Lien de gestion invalide." };
+  }
+
+  const parsed = updateSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description") ?? "",
+    price_kmf: formData.get("price_kmf") ?? "",
+    landmark: formData.get("landmark") ?? "",
+    phone_number: formData.get("phone_number"),
+    has_whatsapp: formData.get("has_whatsapp") === "true",
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Vérifiez vos modifications.",
+    };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("listings")
+      .select("id, slug, audio_url")
+      .eq("edit_token", tokenCheck.data)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, message: "Fiche introuvable." };
+    }
+
+    let audioUrl = existing.audio_url;
+    const rawAudio = formData.get("audio");
+    if (rawAudio instanceof File && rawAudio.size > 0) {
+      const normalizedMime = normalizeAudioMime(rawAudio.type);
+      if (!ALLOWED_AUDIO_TYPES.has(normalizedMime)) {
+        return { success: false, message: "Format audio non supporté." };
+      }
+      if (rawAudio.size > MAX_AUDIO_BYTES) {
+        return {
+          success: false,
+          message: "La note vocale dépasse 1 Mo.",
+        };
+      }
+
+      const ext = getExtensionFromMime(normalizedMime, "webm");
+      const audioPath = `${existing.slug}/${Date.now()}.${ext}`;
+      const audioBuffer = Buffer.from(await rawAudio.arrayBuffer());
+
+      const { error: uploadError } = await admin.storage
+        .from("listing-audio")
+        .upload(audioPath, audioBuffer, {
+          contentType: normalizedMime,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        return {
+          success: false,
+          message: "Impossible d'envoyer la nouvelle note vocale.",
+        };
+      }
+
+      const { data: publicAudio } = admin.storage
+        .from("listing-audio")
+        .getPublicUrl(audioPath);
+      audioUrl = publicAudio.publicUrl;
+    }
+
+    const { error: updateError } = await admin
+      .from("listings")
+      .update({
+        title: parsed.data.title,
+        description: parsed.data.description ? parsed.data.description : null,
+        price_kmf: parsed.data.price_kmf,
+        landmark: parsed.data.landmark ? parsed.data.landmark : null,
+        phone_number: parsed.data.phone_number,
+        has_whatsapp: parsed.data.has_whatsapp,
+        audio_url: audioUrl,
+      })
+      .eq("id", existing.id);
+
+    if (updateError) {
+      return {
+        success: false,
+        message: "Impossible d'enregistrer les modifications.",
+      };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${existing.slug}`);
+    revalidatePath(`/gerer/${tokenCheck.data}`);
+
+    return {
+      success: true,
+      message: "Modifications enregistrées avec succès.",
+      audioUrl,
+    };
+  } catch {
+    return {
+      success: false,
+      message: "Erreur serveur. Merci de réessayer.",
+    };
+  }
+}
+
+export async function toggleListingArchiveAction(
+  editToken: string,
+  nextStatus: "published" | "archived",
+): Promise<ManageActionResult> {
+  const tokenCheck = tokenSchema.safeParse(editToken);
+  if (!tokenCheck.success) {
+    return { success: false, message: "Lien de gestion invalide." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("listings")
+      .select("id, slug")
+      .eq("edit_token", tokenCheck.data)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, message: "Fiche introuvable." };
+    }
+
+    const { error } = await admin
+      .from("listings")
+      .update({ status: nextStatus })
+      .eq("id", existing.id);
+
+    if (error) {
+      return {
+        success: false,
+        message: "Impossible de changer le statut.",
+      };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${existing.slug}`);
+    revalidatePath(`/gerer/${tokenCheck.data}`);
+
+    return {
+      success: true,
+      status: nextStatus,
+      message:
+        nextStatus === "archived"
+          ? "Votre fiche est maintenant marquée comme vendue / indisponible."
+          : "Votre fiche est de nouveau en ligne.",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur. Merci de réessayer." };
+  }
+}
+
+function extractStoragePath(publicUrl: string, bucket: string): string | null {
+  const marker = `/storage/v1/object/public/${bucket}/`;
+  const idx = publicUrl.indexOf(marker);
+  if (idx === -1) return null;
+  return publicUrl.slice(idx + marker.length);
+}
+
+export async function deleteListingAction(
+  editToken: string,
+): Promise<ManageActionResult> {
+  const tokenCheck = tokenSchema.safeParse(editToken);
+  if (!tokenCheck.success) {
+    return { success: false, message: "Lien de gestion invalide." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("listings")
+      .select("id, slug, image_urls, audio_url")
+      .eq("edit_token", tokenCheck.data)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, message: "Fiche introuvable." };
+    }
+
+    // Best-effort media cleanup
+    const imagePaths = existing.image_urls
+      .map((url) => extractStoragePath(url, "listing-images"))
+      .filter((p): p is string => Boolean(p));
+
+    if (imagePaths.length > 0) {
+      await admin.storage.from("listing-images").remove(imagePaths);
+    }
+
+    if (existing.audio_url) {
+      const audioPath = extractStoragePath(existing.audio_url, "listing-audio");
+      if (audioPath) {
+        await admin.storage.from("listing-audio").remove([audioPath]);
+      }
+    }
+
+    const { error } = await admin
+      .from("listings")
+      .delete()
+      .eq("id", existing.id);
+
+    if (error) {
+      return {
+        success: false,
+        message: "Impossible de supprimer la fiche.",
+      };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${existing.slug}`);
+
+    return {
+      success: true,
+      message: "Votre fiche a été supprimée définitivement.",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur. Merci de réessayer." };
+  }
+}

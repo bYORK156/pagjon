@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, PlusSquare, Share, Smartphone, X } from "lucide-react";
+import { Download, PlusSquare, Share, X } from "lucide-react";
 import {
   PWA_INSTALL_DISMISS_DAYS,
   PWA_INSTALL_DISMISS_KEY,
@@ -113,82 +113,122 @@ export function InstallPromptBanner() {
   return (
     <aside
       aria-label="Installer Pajkom"
-      className="fixed inset-x-0 bottom-0 z-40 p-3"
+      className="fixed inset-x-0 bottom-0 z-40 p-3 md:p-4"
     >
-      <div className="mx-auto max-w-2xl rounded-2xl border border-green-200 bg-white p-4 shadow-lg ring-1 ring-slate-900/5">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-700 text-white">
-            <Smartphone className="h-6 w-6" aria-hidden="true" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            {mode === "android" ? (
-              <>
-                <p className="text-base font-semibold leading-snug text-slate-900">
+      {mode === "android" ? (
+        /* Deep Charcoal + Electric Lime Banner (Stitch Android & Desktop) */
+        <div className="mx-auto flex max-w-xl flex-col gap-4 rounded-[28px] bg-deep-charcoal p-4 text-white shadow-xl md:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-electric-lime text-2xl font-bold tracking-tight text-charcoal-deep">
+                P
+              </span>
+              <div className="min-w-0">
+                <p className="text-base font-semibold leading-snug text-white">
                   Installer Pajkom sur votre téléphone
                 </p>
-                <p className="mt-0.5 text-sm text-slate-600">
-                  Rapide &amp; sans téléchargement lourd.
+                <p className="text-sm text-dark-surface-variant-text">
+                  Rapide, léger (&lt; 2 Mo) &amp; urgences hors-ligne.
                 </p>
-              </>
-            ) : (
-              <>
-                <p className="text-base font-semibold leading-snug text-slate-900">
-                  Installer Pajkom sur iPhone
-                </p>
-                <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-slate-700">
-                  <span>Appuyez sur</span>
-                  <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-900">
-                    <Share className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                    Partager
-                  </span>
-                  <span>puis</span>
-                  <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-900">
-                    <PlusSquare
-                      className="h-4 w-4 text-slate-800"
-                      aria-hidden="true"
-                    />
-                    Sur l&apos;écran d&apos;accueil
-                  </span>
-                </p>
-              </>
-            )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Plus tard"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal-surface text-dark-surface-variant-text transition-colors hover:text-white"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Plus tard"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2">
-          {mode === "android" && (
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={handleInstall}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-green-700 px-4 text-base font-semibold text-white transition-colors hover:bg-green-800 active:bg-green-900"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-electric-lime px-5 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.01] active:scale-[0.98]"
             >
               <Download className="h-5 w-5" aria-hidden="true" />
               <span>Installer</span>
             </button>
-          )}
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-charcoal-surface px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a3a3a]"
+            >
+              Plus tard
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Pure White + Sky Wash Variant (Stitch Safari iOS) */
+        <div className="mx-auto flex max-w-xl flex-col gap-3.5 rounded-[28px] border border-outline-variant bg-white p-4 shadow-xl md:p-5">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-wash text-[#111111]">
+              <Share className="h-5 w-5" aria-hidden="true" />
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold leading-snug text-[#111111]">
+                Ajouter Pajkom à l&apos;écran d&apos;accueil
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-surface-variant-text">
+                <span>Appuyez sur</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-ice-blue px-2 py-0.5 font-medium text-[#111111]">
+                  <Share className="h-3.5 w-3.5" aria-hidden="true" />
+                  Partager
+                </span>
+                <span>puis</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-ice-blue px-2 py-0.5 font-medium text-[#111111]">
+                  <PlusSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sur l&apos;écran d&apos;accueil
+                </span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Plus tard"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ice-blue text-charcoal-deep transition-colors hover:bg-sky-wash"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-soft-lime p-2">
+              <p className="text-sm font-semibold text-charcoal-deep tabular-nums">
+                &lt; 2 Mo
+              </p>
+              <p className="text-[11px] font-medium text-charcoal-deep/80">
+                Ultra léger
+              </p>
+            </div>
+            <div className="rounded-2xl bg-ice-blue p-2">
+              <p className="text-sm font-semibold text-[#111111]">Hors-ligne</p>
+              <p className="text-[11px] font-medium text-surface-variant-text">
+                Urgences
+              </p>
+            </div>
+            <div className="rounded-2xl bg-ice-blue p-2">
+              <p className="text-sm font-semibold text-[#111111]">Instantané</p>
+              <p className="text-[11px] font-medium text-surface-variant-text">
+                Sans store
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleDismiss}
-            className={
-              mode === "android"
-                ? "flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-base font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                : "flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-base font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            }
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-deep-charcoal text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
             Plus tard
           </button>
         </div>
-      </div>
+      )}
     </aside>
   );
 }

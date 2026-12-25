@@ -1,0 +1,392 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
+import {
+  deleteListingAction,
+  toggleListingArchiveAction,
+  updateListingAction,
+} from "@/lib/actions/listings";
+import { cn, displayPhoneNumber, formatKmfPrice } from "@/lib/utils";
+import type { ListingStatus } from "@/types/database";
+
+interface ManageListingData {
+  slug: string;
+  title: string;
+  description: string | null;
+  price_kmf: number | null;
+  landmark: string | null;
+  phone_number: string;
+  has_whatsapp: boolean;
+  image_urls: string[];
+  audio_url: string | null;
+  status: ListingStatus;
+  city: string;
+  islandShort: string;
+}
+
+interface ManageListingFormProps {
+  editToken: string;
+  initial: ManageListingData;
+}
+
+export function ManageListingForm({
+  editToken,
+  initial,
+}: ManageListingFormProps) {
+  const router = useRouter();
+  const [title, setTitle] = useState(initial.title);
+  const [phoneNumber, setPhoneNumber] = useState(
+    displayPhoneNumber(initial.phone_number),
+  );
+  const [priceKmf, setPriceKmf] = useState(
+    initial.price_kmf !== null ? String(initial.price_kmf) : "",
+  );
+  const [landmark, setLandmark] = useState(initial.landmark ?? "");
+  const [description, setDescription] = useState(initial.description ?? "");
+  const [hasWhatsApp, setHasWhatsApp] = useState(initial.has_whatsapp);
+  const [status, setStatus] = useState<ListingStatus>(initial.status);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+
+    const formData = new FormData();
+    formData.set("title", title.trim());
+    formData.set("phone_number", phoneNumber.trim());
+    formData.set("price_kmf", priceKmf.trim());
+    formData.set("landmark", landmark.trim());
+    formData.set("description", description.trim());
+    formData.set("has_whatsapp", hasWhatsApp ? "true" : "false");
+    if (audioFile) {
+      formData.set("audio", audioFile);
+    }
+
+    startTransition(async () => {
+      const result = await updateListingAction(editToken, formData);
+      setFeedback({
+        type: result.success ? "success" : "error",
+        text: result.message,
+      });
+      if (result.success) {
+        setAudioFile(null);
+      }
+    });
+  }
+
+  function handleToggleArchive() {
+    setFeedback(null);
+    const nextStatus = status === "archived" ? "published" : "archived";
+
+    startTransition(async () => {
+      const result = await toggleListingArchiveAction(editToken, nextStatus);
+      if (result.success && result.status) {
+        setStatus(result.status);
+      }
+      setFeedback({
+        type: result.success ? "success" : "error",
+        text: result.message,
+      });
+    });
+  }
+
+  function handleDelete() {
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await deleteListingAction(editToken);
+      if (result.success) {
+        router.push("/explorer");
+      } else {
+        setFeedback({ type: "error", text: result.message });
+      }
+    });
+  }
+
+  const parsedPrice = (() => {
+    const digits = priceKmf.replace(/\D/g, "");
+    if (!digits) return null;
+    const n = Number.parseInt(digits, 10);
+    return Number.isFinite(n) ? n : null;
+  })();
+
+  const isArchived = status === "archived";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-ice-blue">
+      {/* Header matching Stitch GererFicheDesktop */}
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
+        <Link href="/" className="inline-flex shrink-0 items-center gap-2">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-electric-lime text-xl font-bold tracking-tight text-charcoal-deep">
+            P
+          </span>
+          <span className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
+            Pajkom
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-xs font-semibold",
+              isArchived
+                ? "bg-sky-wash text-[#111111]"
+                : "bg-electric-lime text-charcoal-deep",
+            )}
+          >
+            {isArchived ? "Archivé" : "En ligne"}
+          </span>
+
+          <Link
+            href={`/fiche/${initial.slug}`}
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Voir la fiche</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:px-6 md:py-6">
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#111111] md:text-[36px]">
+          Gérer ma fiche
+        </h1>
+
+        {feedback ? (
+          <p
+            role="status"
+            className={cn(
+              "rounded-2xl px-4 py-3 text-sm font-medium",
+              feedback.type === "success"
+                ? "bg-soft-lime text-charcoal-deep"
+                : "border border-error-red/30 bg-white text-error-red",
+            )}
+          >
+            {feedback.text}
+          </p>
+        ) : null}
+
+        <form
+          onSubmit={handleSave}
+          className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
+        >
+          {/* Left 7 Cols: Edit Form */}
+          <section className="flex flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-5 md:p-7 lg:col-span-7">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="manage-title"
+                className="text-sm font-medium text-[#111111]"
+              >
+                Titre
+              </label>
+              <input
+                id="manage-title"
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manage-phone"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Téléphone
+                </label>
+                <input
+                  id="manage-phone"
+                  type="tel"
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manage-price"
+                  className="text-sm font-medium text-[#111111]"
+                >
+                  Tarif (KMF)
+                </label>
+                <input
+                  id="manage-price"
+                  type="text"
+                  inputMode="numeric"
+                  value={priceKmf}
+                  onChange={(e) => setPriceKmf(e.target.value)}
+                  placeholder="Optionnel"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="manage-landmark"
+                className="text-sm font-medium text-[#111111]"
+              >
+                Repère local
+              </label>
+              <input
+                id="manage-landmark"
+                type="text"
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="manage-description"
+                className="text-sm font-medium text-[#111111]"
+              >
+                Description
+              </label>
+              <textarea
+                id="manage-description"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-ice-blue px-4">
+              <input
+                type="checkbox"
+                checked={hasWhatsApp}
+                onChange={(e) => setHasWhatsApp(e.target.checked)}
+                className="h-5 w-5 rounded accent-deep-charcoal"
+              />
+              <span className="text-sm font-medium text-[#111111]">
+                Disponible sur WhatsApp
+              </span>
+            </label>
+
+            <VoiceRecorder
+              variant="compact"
+              onChange={setAudioFile}
+              existingLabel={
+                initial.audio_url
+                  ? "Réenregistrer le vocal actuel (30s)"
+                  : "Ajouter une note vocale (30s)"
+              }
+            />
+          </section>
+
+          {/* Right 5 Cols: Preview & Actions */}
+          <aside className="flex flex-col gap-4 lg:col-span-5">
+            <div className="flex items-center gap-4 rounded-[28px] bg-soft-lime p-5">
+              {initial.image_urls[0] ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={initial.image_urls[0]}
+                  alt={title}
+                  className="h-20 w-20 shrink-0 rounded-2xl object-cover"
+                />
+              ) : (
+                <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-2xl font-bold text-electric-lime">
+                  P
+                </span>
+              )}
+              <div className="min-w-0">
+                <span className="inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-[#111111]">
+                  {initial.islandShort} · {initial.city}
+                </span>
+                <p className="mt-1 truncate text-base font-semibold text-charcoal-deep">
+                  {title || "Sans titre"}
+                </p>
+                {parsedPrice !== null ? (
+                  <p className="text-sm font-medium text-charcoal-deep tabular-nums">
+                    {formatKmfPrice(parsedPrice)}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <section className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-5">
+              <h2 className="text-lg font-semibold text-[#111111]">
+                Actions sur la fiche
+              </h2>
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-electric-lime px-5 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01] disabled:opacity-60"
+              >
+                {isPending ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                ) : null}
+                <span>Enregistrer les modifications</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleToggleArchive}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-ice-blue disabled:opacity-60"
+              >
+                {isArchived
+                  ? "Remettre la fiche en ligne"
+                  : "Marquer comme vendu / indisponible"}
+              </button>
+
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-error-red bg-ice-blue px-5 text-sm font-semibold text-error-red transition-colors hover:bg-red-50 disabled:opacity-60"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Supprimer la fiche</span>
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2 rounded-2xl border border-error-red/40 bg-red-50 p-3 text-center">
+                  <p className="text-sm font-semibold text-error-red">
+                    Supprimer définitivement cette fiche ?
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => setConfirmDelete(false)}
+                      className="min-h-11 rounded-full bg-white text-sm font-medium text-[#111111]"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={handleDelete}
+                      className="min-h-11 rounded-full bg-error-red text-sm font-semibold text-white"
+                    >
+                      Confirmer
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </aside>
+        </form>
+      </main>
+    </div>
+  );
+}
