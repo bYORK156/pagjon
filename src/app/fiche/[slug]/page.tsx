@@ -15,7 +15,7 @@ import { ContactActionLink } from "@/components/listing/ContactActionLink";
 import { ReportListingModal } from "@/components/listing/ReportListingModal";
 import { ShareListingButton } from "@/components/listing/ShareListingButton";
 import { trackListingViewAction } from "@/lib/actions/metrics";
-import { ISLANDS, SITE_NAME } from "@/lib/constants";
+import { getSiteUrl, ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
 import {
   buildTelUrl,
@@ -92,8 +92,7 @@ export default async function ListingDetailPage({
 
   void trackListingViewAction(listing.id);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const canonicalUrl = `${siteUrl.replace(/\/$/, "")}/fiche/${listing.slug}`;
+  const canonicalUrl = `${getSiteUrl()}/fiche/${listing.slug}`;
   const islandShort =
     ISLANDS.find((i) => i.code === listing.location.island)?.shortLabel ??
     listing.location.island;

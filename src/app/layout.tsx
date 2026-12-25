@@ -3,7 +3,12 @@ import { Urbanist } from "next/font/google";
 import type { ReactNode } from "react";
 import { InstallPromptBanner } from "@/components/pwa/InstallPromptBanner";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/constants";
+import {
+  getSiteUrl,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+} from "@/lib/constants";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -13,10 +18,13 @@ const urbanist = Urbanist({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,

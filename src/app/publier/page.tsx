@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PublishForm } from "@/components/publish/PublishForm";
+import { getSiteUrl } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import type { CategoryRow, LocationRow } from "@/types/database";
 
@@ -29,7 +30,7 @@ export default async function PublishPage() {
 
   const categories = (categoriesRes.data ?? []) as CategoryRow[];
   const locations = (locationsRes.data ?? []) as LocationRow[];
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = getSiteUrl();
   const adminWhatsApp = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? null;
 
   return (
