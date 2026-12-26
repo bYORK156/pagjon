@@ -26,6 +26,7 @@ export interface HomeData {
 export interface ExplorerFilters {
   q?: string;
   island?: IslandCode;
+  city?: string;
   category?: string;
   type?: ListingType;
   verified?: boolean;
@@ -76,6 +77,7 @@ interface RawListingRow {
   audio_url: string | null;
   status: "pending" | "published" | "archived" | "rejected";
   is_verified: boolean;
+  expires_at?: string | null;
   views_count: number;
   contact_clicks_count: number;
   created_at: string;
@@ -98,6 +100,7 @@ function hydrateListings(
     return [
       {
         ...row,
+        expires_at: row.expires_at ?? null,
         category: {
           id: category.id,
           slug: category.slug,
@@ -121,6 +124,34 @@ function sanitizeSearchTerm(raw: string): string {
   return raw.replace(/[,()%_*\\]/g, " ").trim().slice(0, 80);
 }
 
+function normalizeForMatch(input: string): string {
+  return input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function parseRpcHomeStats(raw: unknown): HomeStats | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const byIsland = obj.byIsland as Record<string, unknown> | undefined;
+  if (!byIsland || typeof byIsland !== "object") return null;
+
+  return {
+    totalPros: Number(obj.totalPros ?? 0),
+    totalAds: Number(obj.totalAds ?? 0),
+    totalMutualAid: Number(obj.totalMutualAid ?? 0),
+    totalVerified: Number(obj.totalVerified ?? 0),
+    byIsland: {
+      ngazidja: Number(byIsland.ngazidja ?? 0),
+      ndzuwani: Number(byIsland.ndzuwani ?? 0),
+      mwali: Number(byIsland.mwali ?? 0),
+      diaspora: Number(byIsland.diaspora ?? 0),
+    },
+  };
+}
+
 export async function getHomeData(): Promise<HomeData> {
   const emptyStats: HomeStats = {
     totalPros: 0,
@@ -133,11 +164,13 @@ export async function getHomeData(): Promise<HomeData> {
   try {
     const supabase = await createClient();
 
-    const [categoriesRes, locationsRes, recentRes, summaryRes] =
+    const [categoriesRes, locationsRes, recentRes, rpcStatsRes] =
       await Promise.all([
         supabase
           .from("categories")
-          .select("id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order")
+          .select(
+            "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
+          )
           .order("display_order", { ascending: true }),
         supabase
           .from("locations")
@@ -147,9 +180,7 @@ export async function getHomeData(): Promise<HomeData> {
           .select(LISTING_PROJECTION)
           .order("created_at", { ascending: false })
           .limit(15),
-        supabase
-          .from("public_listings")
-          .select("listing_type, is_verified, location_id"),
+        supabase.rpc("get_home_stats"),
       ]);
 
     if (categoriesRes.error || locationsRes.error || recentRes.error) {
@@ -172,29 +203,39 @@ export async function getHomeData(): Promise<HomeData> {
       locations,
     );
 
-    const stats: HomeStats = {
-      totalPros: 0,
-      totalAds: 0,
-      totalMutualAid: 0,
-      totalVerified: 0,
-      byIsland: { ngazidja: 0, ndzuwani: 0, mwali: 0, diaspora: 0 },
-    };
+    // Prefer the single-query SQL aggregation RPC; fall back gracefully before P1 SQL migration
+    let stats = !rpcStatsRes.error ? parseRpcHomeStats(rpcStatsRes.data) : null;
 
-    const summaryRows = (summaryRes.data ?? []) as Array<{
-      listing_type: ListingType;
-      is_verified: boolean;
-      location_id: number;
-    }>;
+    if (!stats) {
+      const summaryRes = await supabase
+        .from("public_listings")
+        .select("listing_type, is_verified, location_id")
+        .limit(500);
 
-    for (const row of summaryRows) {
-      if (row.listing_type === "pro") stats.totalPros += 1;
-      if (row.listing_type === "annonce") stats.totalAds += 1;
-      if (row.listing_type === "entraide") stats.totalMutualAid += 1;
-      if (row.is_verified) stats.totalVerified += 1;
+      stats = {
+        totalPros: 0,
+        totalAds: 0,
+        totalMutualAid: 0,
+        totalVerified: 0,
+        byIsland: { ngazidja: 0, ndzuwani: 0, mwali: 0, diaspora: 0 },
+      };
 
-      const loc = locationMap.get(row.location_id);
-      if (loc) {
-        stats.byIsland[loc.island] += 1;
+      const summaryRows = (summaryRes.data ?? []) as Array<{
+        listing_type: ListingType;
+        is_verified: boolean;
+        location_id: number;
+      }>;
+
+      for (const row of summaryRows) {
+        if (row.listing_type === "pro") stats.totalPros += 1;
+        if (row.listing_type === "annonce") stats.totalAds += 1;
+        if (row.listing_type === "entraide") stats.totalMutualAid += 1;
+        if (row.is_verified) stats.totalVerified += 1;
+
+        const loc = locationMap.get(row.location_id);
+        if (loc) {
+          stats.byIsland[loc.island] += 1;
+        }
       }
     }
 
@@ -238,11 +279,14 @@ export async function searchListings(
     const [categoriesRes, locationsRes] = await Promise.all([
       supabase
         .from("categories")
-        .select("id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order")
+        .select(
+          "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
+        )
         .order("display_order", { ascending: true }),
       supabase
         .from("locations")
-        .select("id, island, island_label, city, slug"),
+        .select("id, island, island_label, city, slug")
+        .order("city", { ascending: true }),
     ]);
 
     if (categoriesRes.error || locationsRes.error) {
@@ -280,7 +324,16 @@ export async function searchListings(
       query = query.eq("category_id", cat.id);
     }
 
-    if (filters.island) {
+    if (filters.city) {
+      const selectedCity = locations.find((l) => l.slug === filters.city);
+      if (!selectedCity) {
+        return { listings: [], categories, locations, error: null };
+      }
+      if (filters.island && selectedCity.island !== filters.island) {
+        return { listings: [], categories, locations, error: null };
+      }
+      query = query.eq("location_id", selectedCity.id);
+    } else if (filters.island) {
       const matchingLocationIds = locations
         .filter((l) => l.island === filters.island)
         .map((l) => l.id);
@@ -294,9 +347,24 @@ export async function searchListings(
     if (filters.q) {
       const cleaned = sanitizeSearchTerm(filters.q);
       if (cleaned.length > 0) {
-        query = query.or(
-          `title.ilike.%${cleaned}%,description.ilike.%${cleaned}%,landmark.ilike.%${cleaned}%`,
-        );
+        const normalizedQ = normalizeForMatch(cleaned);
+        const cityMatchedIds = locations
+          .filter(
+            (l) =>
+              normalizeForMatch(l.city).includes(normalizedQ) ||
+              normalizeForMatch(l.island_label).includes(normalizedQ),
+          )
+          .map((l) => l.id);
+
+        const orClauses = [
+          `title.ilike.%${cleaned}%`,
+          `description.ilike.%${cleaned}%`,
+          `landmark.ilike.%${cleaned}%`,
+        ];
+        if (cityMatchedIds.length > 0) {
+          orClauses.push(`location_id.in.(${cityMatchedIds.join(",")})`);
+        }
+        query = query.or(orClauses.join(","));
       }
     }
 
@@ -347,7 +415,9 @@ export async function getListingBySlug(
         .maybeSingle(),
       supabase
         .from("categories")
-        .select("id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order"),
+        .select(
+          "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
+        ),
       supabase
         .from("locations")
         .select("id, island, island_label, city, slug"),

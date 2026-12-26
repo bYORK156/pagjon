@@ -5,16 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  CalendarClock,
   Check,
+  Clock,
   Flag,
   LogOut,
   MessageCircle,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   adminSignOutAction,
+  approveListingAction,
   deleteListingByAdminAction,
+  extendListingExpirationAction,
   quickSeedListingAction,
   setListingStatusAction,
   toggleVerifyListingAction,
@@ -43,6 +48,7 @@ export interface AdminListingItem {
   categoryName: string;
   status: ListingStatus;
   is_verified: boolean;
+  expires_at: string | null;
   views_count: number;
   contact_clicks_count: number;
   created_at: string;
@@ -68,7 +74,7 @@ interface AdminDashboardProps {
   adminEmail: string;
 }
 
-type AdminTab = "reports" | "listings" | "seed";
+type AdminTab = "pending" | "reports" | "listings" | "seed";
 
 const REASON_LABELS: Record<ReportReason, string> = {
   faux_numero: "Faux numéro",
@@ -86,8 +92,13 @@ export function AdminDashboard({
   adminEmail,
 }: AdminDashboardProps) {
   const router = useRouter();
+  const pendingListings = listings.filter((l) => l.status === "pending");
   const [tab, setTab] = useState<AdminTab>(
-    reports.length > 0 ? "reports" : "listings",
+    pendingListings.length > 0
+      ? "pending"
+      : reports.length > 0
+        ? "reports"
+        : "listings",
   );
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -123,7 +134,7 @@ export function AdminDashboard({
     (sum, l) => sum + l.contact_clicks_count,
     0,
   );
-  const pendingCount = listings.filter((l) => !l.is_verified && l.status === "published").length;
+  const pendingCount = pendingListings.length;
 
   function runAction(fn: () => Promise<{ success: boolean; message: string }>) {
     setFeedback(null);
@@ -198,6 +209,20 @@ export function AdminDashboard({
             <button
               type="button"
               role="tab"
+              aria-selected={tab === "pending"}
+              onClick={() => setTab("pending")}
+              className={cn(
+                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                tab === "pending"
+                  ? "bg-electric-lime font-semibold text-charcoal-deep"
+                  : "text-white hover:text-electric-lime",
+              )}
+            >
+              À valider ({pendingCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === "reports"}
               onClick={() => setTab("reports")}
               className={cn(
@@ -267,12 +292,12 @@ export function AdminDashboard({
               <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
                 {pendingCount}
               </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-deep-charcoal text-white">
-                <Check className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-deep-charcoal text-electric-lime">
+                <Clock className="h-5 w-5" aria-hidden="true" />
               </span>
             </div>
             <p className="text-sm font-medium text-surface-variant-text md:text-base">
-              À vérifier
+              À valider (modération)
             </p>
           </article>
 
@@ -335,6 +360,120 @@ export function AdminDashboard({
 
         {/* Dark Charcoal Bento Panel */}
         <section className="flex flex-col gap-4 rounded-[32px] bg-deep-charcoal p-4 text-white md:p-7">
+          {tab === "pending" ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                  Fiches en attente de validation ({pendingListings.length})
+                </h1>
+                {pendingListings.length > 0 ? (
+                  <span className="rounded-full bg-electric-lime px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
+                    Modération manuelle
+                  </span>
+                ) : null}
+              </div>
+
+              {pendingListings.length === 0 ? (
+                <div className="rounded-[24px] bg-charcoal-surface p-8 text-center text-base text-dark-surface-variant-text">
+                  Aucune fiche en attente. Toutes les soumissions ont été
+                  modérées !
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
+                  <table className="w-full min-w-[740px] border-collapse text-left">
+                    <thead className="border-b border-outline-variant bg-ice-blue">
+                      <tr>
+                        <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Fiche soumise
+                        </th>
+                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Zone &amp; Catégorie
+                        </th>
+                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Type
+                        </th>
+                        <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
+                          Décision
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {pendingListings.map((item) => (
+                        <tr key={item.id} className="bg-soft-lime/60">
+                          <td className="px-5 py-4">
+                            <p className="font-semibold text-[#111111]">
+                              {item.title}
+                            </p>
+                            <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                              {displayPhoneNumber(item.phone_number)}
+                            </p>
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className="inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-medium">
+                              {item.islandShort} · {item.city}
+                            </span>
+                            <p className="mt-1 text-xs text-surface-variant-text">
+                              {item.categoryName}
+                            </p>
+                          </td>
+                          <td className="px-4 py-4 text-xs font-semibold uppercase text-surface-variant-text">
+                            {item.listing_type}
+                          </td>
+                          <td className="px-5 py-4">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    approveListingAction(item.id, false),
+                                  )
+                                }
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-electric-lime px-4 text-xs font-semibold text-charcoal-deep"
+                              >
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                                <span>Approuver</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    approveListingAction(item.id, true),
+                                  )
+                                }
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-deep-charcoal px-4 text-xs font-semibold text-white"
+                              >
+                                <BadgeCheck
+                                  className="h-4 w-4 text-electric-lime"
+                                  aria-hidden="true"
+                                />
+                                <span>Approuver + ✓</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    setListingStatusAction(item.id, "rejected"),
+                                  )
+                                }
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-error-red bg-white px-4 text-xs font-semibold text-error-red"
+                              >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                                <span>Rejeter</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : null}
+
           {tab === "reports" ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -516,11 +655,19 @@ export function AdminDashboard({
                           </Link>
                           <p className="text-xs font-medium text-surface-variant-text tabular-nums">
                             {displayPhoneNumber(item.phone_number)} ·{" "}
-                            {item.status === "archived"
-                              ? "Archivé"
-                              : item.status === "published"
-                                ? "En ligne"
-                                : item.status}
+                            {item.status === "pending"
+                              ? "En attente"
+                              : item.status === "rejected"
+                                ? "Refusée"
+                                : item.status === "archived"
+                                  ? "Archivée"
+                                  : "En ligne"}
+                            {item.expires_at
+                              ? ` · Exp. ${new Intl.DateTimeFormat("fr-FR", {
+                                  day: "numeric",
+                                  month: "short",
+                                }).format(new Date(item.expires_at))}`
+                              : ""}
                           </p>
                         </td>
                         <td className="px-4 py-4">
@@ -557,6 +704,26 @@ export function AdminDashboard({
                               {item.is_verified ? "Retirer ✓" : "Vérifier ✓"}
                             </button>
 
+                            {item.listing_type === "annonce" ? (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    extendListingExpirationAction(item.id),
+                                  )
+                                }
+                                title="Prolonger de 30 jours"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                              >
+                                <CalendarClock
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>+30j</span>
+                              </button>
+                            ) : null}
+
                             <button
                               type="button"
                               disabled={isPending}
@@ -564,17 +731,17 @@ export function AdminDashboard({
                                 runAction(() =>
                                   setListingStatusAction(
                                     item.id,
-                                    item.status === "archived"
-                                      ? "published"
-                                      : "archived",
+                                    item.status === "published"
+                                      ? "archived"
+                                      : "published",
                                   ),
                                 )
                               }
                               className="min-h-11 rounded-full border border-outline-variant bg-white px-4 text-xs font-semibold text-[#111111]"
                             >
-                              {item.status === "archived"
-                                ? "Publier"
-                                : "Masquer"}
+                              {item.status === "published"
+                                ? "Masquer"
+                                : "Publier"}
                             </button>
 
                             <button

@@ -65,7 +65,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
         className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-surface-variant-text underline transition-colors duration-150 hover:text-[#111111]"
       >
         <Flag className="h-4 w-4" aria-hidden="true" />
-        <span>Signaler un problème</span>
+        <span>Signaler cette annonce</span>
       </button>
 
       {isOpen ? (

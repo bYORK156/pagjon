@@ -24,6 +24,7 @@ interface ExplorerPageProps {
   searchParams: Promise<{
     q?: string;
     island?: string;
+    city?: string;
     category?: string;
     type?: string;
     verified?: string;
@@ -49,6 +50,7 @@ export default async function ExplorerPage({
     VALID_ISLANDS.has(params.island as IslandCode)
       ? (params.island as IslandCode)
       : undefined;
+  const city = typeof params.city === "string" ? params.city.trim() : "";
   const category =
     typeof params.category === "string" ? params.category.trim() : "";
   const type =
@@ -57,9 +59,10 @@ export default async function ExplorerPage({
       : undefined;
   const verified = params.verified === "1" || params.verified === "true";
 
-  const { listings, categories, error } = await searchListings({
+  const { listings, categories, locations, error } = await searchListings({
     q: q || undefined,
     island,
+    city: city || undefined,
     category: category || undefined,
     type,
     verified,
@@ -69,23 +72,30 @@ export default async function ExplorerPage({
   const islandLabel = island
     ? ISLANDS.find((i) => i.code === island)?.shortLabel
     : null;
+  const cityLabel = city
+    ? locations.find((l) => l.slug === city)?.city
+    : null;
   const categoryLabel = category
     ? categories.find((c) => c.slug === category)?.name_fr
     : null;
 
   const heading = q
     ? `Résultats pour « ${q} »`
-    : categoryLabel
-      ? categoryLabel
-      : islandLabel
-        ? `Annonces & Pros — ${islandLabel}`
-        : type === "pro"
-          ? "Pros & Services"
-          : type === "annonce"
-            ? "Petites annonces"
-            : type === "entraide"
-              ? "Entraide & Coups de main"
-              : "Exploration & Résultats";
+    : categoryLabel && cityLabel
+      ? `${categoryLabel} — ${cityLabel}`
+      : categoryLabel
+        ? categoryLabel
+        : cityLabel
+          ? `Annonces & Pros — ${cityLabel}`
+          : islandLabel
+            ? `Annonces & Pros — ${islandLabel}`
+            : type === "pro"
+              ? "Pros & Services"
+              : type === "annonce"
+                ? "Petites annonces"
+                : type === "entraide"
+                  ? "Entraide & Coups de main"
+                  : "Exploration & Résultats";
 
   return (
     <div className="flex min-h-screen flex-col bg-ice-blue">
@@ -111,8 +121,10 @@ export default async function ExplorerPage({
         {/* Search & Filter Pills */}
         <ExplorerFilters
           categories={categories}
+          locations={locations}
           initialQ={q}
           initialIsland={island}
+          initialCity={city}
           initialCategory={category}
           initialType={type}
           initialVerified={verified}
@@ -133,8 +145,8 @@ export default async function ExplorerPage({
               Aucun résultat trouvé pour cette recherche
             </h2>
             <p className="max-w-md text-base text-surface-variant-text">
-              Essayez une autre île ou publiez directement votre besoin pour que
-              la communauté vous réponde.
+              Essayez une autre île ou ville, ou publiez directement votre besoin
+              pour que la communauté vous réponde.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -153,9 +165,24 @@ export default async function ExplorerPage({
             </div>
           </section>
         ) : (
-          <>
-            {/* Mobile Card Stack (Stitch ExplorerResultats.html) */}
-            <section className="divide-y divide-outline-variant overflow-hidden rounded-[28px] border border-outline-variant bg-white lg:hidden">
+          /* Unified Single-DOM Responsive List (Cards on mobile, 12-col table rows on desktop — ~50% lighter SSR HTML for 3G) */
+          <section
+            aria-label="Liste des résultats"
+            className="overflow-hidden rounded-[28px] border border-outline-variant bg-white"
+          >
+            {/* Desktop Column Header */}
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-12 items-center gap-4 border-b border-outline-variant bg-ice-blue px-6 py-4 text-sm font-medium text-surface-variant-text lg:grid"
+            >
+              <div className="col-span-4">Professionnel / Annonce</div>
+              <div className="col-span-1">Île</div>
+              <div className="col-span-2">Ville &amp; Repère</div>
+              <div className="col-span-2">Tarif / Statut</div>
+              <div className="col-span-3 text-right">Contact direct</div>
+            </div>
+
+            <div className="divide-y divide-outline-variant">
               {listings.map((listing) => {
                 const islandShort =
                   ISLANDS.find((i) => i.code === listing.location.island)
@@ -166,39 +193,46 @@ export default async function ExplorerPage({
                   <article
                     key={listing.id}
                     className={cn(
-                      "flex flex-col gap-3.5 p-4",
-                      listing.is_verified ? "bg-soft-lime" : "bg-white",
+                      "flex flex-col gap-3.5 p-4 transition-colors duration-150 lg:grid lg:grid-cols-12 lg:items-center lg:gap-4 lg:px-6 lg:py-4",
+                      listing.is_verified
+                        ? "bg-soft-lime lg:hover:bg-[#ecff8a]"
+                        : "bg-white lg:hover:bg-ice-blue/50",
                     )}
                   >
+                    {/* Identity & Thumbnail */}
                     <Link
                       href={`/fiche/${listing.slug}`}
-                      className="flex items-start gap-3.5"
+                      className="flex items-start gap-3.5 lg:col-span-4 lg:items-center"
                     >
                       {firstImage ? (
-                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-ice-blue">
+                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-ice-blue lg:h-14 lg:w-14">
                           <Image
                             src={firstImage}
                             alt={listing.title}
                             fill
-                            sizes="80px"
+                            sizes="(max-width: 1023px) 80px, 56px"
                             className="object-cover"
                           />
                         </div>
                       ) : (
-                        <span className="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-electric-lime">
+                        <span className="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-electric-lime lg:h-14 lg:w-14">
                           <CategoryIcon
                             name={listing.category.icon_name}
-                            className="h-8 w-8"
+                            className="h-8 w-8 lg:h-6 lg:w-6"
                           />
                         </span>
                       )}
 
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        {/* Mobile badges + price row */}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 lg:hidden">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {listing.is_verified ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
-                                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                <BadgeCheck
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                                 PRO VÉRIFIÉ
                               </span>
                             ) : null}
@@ -221,28 +255,77 @@ export default async function ExplorerPage({
                           ) : null}
                         </div>
 
-                        <h2 className="text-lg font-semibold leading-snug text-[#111111]">
+                        <h2 className="truncate text-lg font-semibold leading-snug text-[#111111] lg:text-base">
                           {listing.title}
                         </h2>
-                        <p className="text-sm text-surface-variant-text">
+                        <p className="text-sm text-surface-variant-text lg:hidden">
                           {listing.location.city}
                           {listing.landmark ? ` · ${listing.landmark}` : ""}
+                        </p>
+                        <p className="hidden truncate text-sm font-medium text-surface-variant-text lg:block">
+                          {listing.category.name_fr}
                         </p>
                       </div>
                     </Link>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    {/* Desktop Island Column */}
+                    <div className="hidden lg:col-span-1 lg:block">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-3 py-1 text-xs font-medium",
+                          listing.is_verified
+                            ? "bg-white text-[#111111]"
+                            : "bg-sky-wash text-[#111111]",
+                        )}
+                      >
+                        {islandShort}
+                      </span>
+                    </div>
+
+                    {/* Desktop City & Landmark Column */}
+                    <div className="hidden text-sm text-[#111111] lg:col-span-2 lg:block">
+                      <span className="font-medium">
+                        {listing.location.city}
+                      </span>
+                      {listing.landmark ? (
+                        <span className="text-surface-variant-text">
+                          {" "}
+                          · {listing.landmark}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {/* Desktop Price / Verified Status Column */}
+                    <div className="hidden lg:col-span-2 lg:block">
+                      {listing.is_verified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
+                          <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          PRO VÉRIFIÉ
+                        </span>
+                      ) : listing.price_kmf !== null ? (
+                        <span className="text-base font-semibold text-[#111111] tabular-nums">
+                          {formatKmfPrice(listing.price_kmf)}
+                        </span>
+                      ) : (
+                        <span className="text-sm text-surface-variant-text">
+                          {listing.category.name_fr}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Contact Actions (Mobile 2-col full width / Desktop right aligned) */}
+                    <div className="grid grid-cols-2 gap-2.5 lg:col-span-3 lg:flex lg:items-center lg:justify-end lg:gap-2">
                       {listing.has_whatsapp ? (
                         <RevealContactButton
                           listingId={listing.id}
                           channel="whatsapp"
                           label="WhatsApp"
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white"
+                          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 lg:w-auto"
                         />
                       ) : (
                         <Link
                           href={`/fiche/${listing.slug}`}
-                          className="inline-flex min-h-12 items-center justify-center rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white"
+                          className="inline-flex min-h-12 items-center justify-center rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white lg:hidden"
                         >
                           Voir la fiche
                         </Link>
@@ -251,154 +334,14 @@ export default async function ExplorerPage({
                         listingId={listing.id}
                         channel="phone"
                         label="Appeler"
-                        className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111]"
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-ice-blue lg:w-auto"
                       />
                     </div>
                   </article>
                 );
               })}
-            </section>
-
-            {/* Desktop Comparison Table (Stitch ExplorerResultatsDesktop.html) */}
-            <section className="hidden overflow-hidden rounded-[28px] border border-outline-variant bg-white lg:block">
-              <table className="w-full border-collapse text-left">
-                <thead className="border-b border-outline-variant bg-ice-blue">
-                  <tr>
-                    <th className="px-6 py-4 text-sm font-medium text-surface-variant-text">
-                      Professionnel / Annonce
-                    </th>
-                    <th className="px-4 py-4 text-sm font-medium text-surface-variant-text">
-                      Île
-                    </th>
-                    <th className="px-4 py-4 text-sm font-medium text-surface-variant-text">
-                      Ville &amp; Repère local
-                    </th>
-                    <th className="px-4 py-4 text-sm font-medium text-surface-variant-text">
-                      Tarif / Statut
-                    </th>
-                    <th className="px-6 py-4 text-right text-sm font-medium text-surface-variant-text">
-                      Contact direct
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  {listings.map((listing) => {
-                    const islandShort =
-                      ISLANDS.find((i) => i.code === listing.location.island)
-                        ?.shortLabel ?? listing.location.island;
-                    const firstImage = listing.image_urls[0];
-
-                    return (
-                      <tr
-                        key={listing.id}
-                        className={cn(
-                          "transition-colors duration-150",
-                          listing.is_verified
-                            ? "bg-soft-lime hover:bg-[#ecff8a]"
-                            : "bg-white hover:bg-ice-blue/50",
-                        )}
-                      >
-                        <td className="px-6 py-4">
-                          <Link
-                            href={`/fiche/${listing.slug}`}
-                            className="flex items-center gap-3.5"
-                          >
-                            {firstImage ? (
-                              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-ice-blue">
-                                <Image
-                                  src={firstImage}
-                                  alt={listing.title}
-                                  fill
-                                  sizes="56px"
-                                  className="object-cover"
-                                />
-                              </div>
-                            ) : (
-                              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-electric-lime">
-                                <CategoryIcon
-                                  name={listing.category.icon_name}
-                                  className="h-6 w-6"
-                                />
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <p className="font-semibold text-[#111111]">
-                                {listing.title}
-                              </p>
-                              <p className="text-sm font-medium text-surface-variant-text">
-                                {listing.category.name_fr}
-                              </p>
-                            </div>
-                          </Link>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full px-3 py-1 text-xs font-medium",
-                              listing.is_verified
-                                ? "bg-white text-[#111111]"
-                                : "bg-sky-wash text-[#111111]",
-                            )}
-                          >
-                            {islandShort}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-4 text-sm text-[#111111]">
-                          <span className="font-medium">
-                            {listing.location.city}
-                          </span>
-                          {listing.landmark ? (
-                            <span className="text-surface-variant-text">
-                              {" "}
-                              · {listing.landmark}
-                            </span>
-                          ) : null}
-                        </td>
-
-                        <td className="px-4 py-4">
-                          {listing.is_verified ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
-                              <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                              PRO VÉRIFIÉ
-                            </span>
-                          ) : listing.price_kmf !== null ? (
-                            <span className="text-base font-semibold text-[#111111] tabular-nums">
-                              {formatKmfPrice(listing.price_kmf)}
-                            </span>
-                          ) : (
-                            <span className="text-sm text-surface-variant-text">
-                              {listing.category.name_fr}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            {listing.has_whatsapp ? (
-                              <RevealContactButton
-                                listingId={listing.id}
-                                channel="whatsapp"
-                                label="WhatsApp"
-                                className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                              />
-                            ) : null}
-                            <RevealContactButton
-                              listingId={listing.id}
-                              channel="phone"
-                              label="Voir le numéro"
-                              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-ice-blue"
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </section>
-          </>
+            </div>
+          </section>
         )}
       </main>
 

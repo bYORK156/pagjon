@@ -30,7 +30,7 @@ export default async function AdminPage() {
 
   const admin = createAdminClient();
 
-  const [categoriesRes, locationsRes, listingsRes, reportsRes] =
+  const [categoriesRes, locationsRes, initialListingsRes, reportsRes] =
     await Promise.all([
       admin
         .from("categories")
@@ -45,7 +45,7 @@ export default async function AdminPage() {
       admin
         .from("listings")
         .select(
-          "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, views_count, contact_clicks_count, created_at",
+          "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, expires_at, views_count, contact_clicks_count, created_at",
         )
         .order("created_at", { ascending: false })
         .limit(200),
@@ -56,12 +56,30 @@ export default async function AdminPage() {
         .order("created_at", { ascending: false }),
     ]);
 
+  let listingRows = initialListingsRes.data ?? [];
+  if (
+    initialListingsRes.error &&
+    (initialListingsRes.error.code === "42703" ||
+      initialListingsRes.error.code === "PGRST204")
+  ) {
+    const fallback = await admin
+      .from("listings")
+      .select(
+        "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, views_count, contact_clicks_count, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(200);
+    listingRows = (fallback.data ?? []).map((row) => ({
+      ...row,
+      expires_at: null,
+    }));
+  }
+
   const categories = (categoriesRes.data ?? []) as CategoryRow[];
   const locations = (locationsRes.data ?? []) as LocationRow[];
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const locationMap = new Map(locations.map((l) => [l.id, l]));
 
-  const listingRows = listingsRes.data ?? [];
   const listingMap = new Map(listingRows.map((l) => [l.id, l]));
 
   const adminListings: AdminListingItem[] = listingRows.map((row) => {
@@ -82,6 +100,7 @@ export default async function AdminPage() {
       categoryName: cat?.name_fr ?? "",
       status: row.status,
       is_verified: row.is_verified,
+      expires_at: row.expires_at ?? null,
       views_count: row.views_count,
       contact_clicks_count: row.contact_clicks_count,
       created_at: row.created_at,

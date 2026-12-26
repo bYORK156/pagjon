@@ -170,6 +170,127 @@ export async function toggleVerifyListingAction(
   }
 }
 
+const DEFAULT_AD_EXPIRATION_DAYS = 30;
+
+function computeAdExpiresAt(): string {
+  return new Date(
+    Date.now() + DEFAULT_AD_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+}
+
+export async function approveListingAction(
+  listingId: string,
+  verify = false,
+): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const idCheck = uuidSchema.safeParse(listingId);
+  const verifyCheck = booleanSchema.safeParse(verify);
+  if (!idCheck.success || !verifyCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("listings")
+      .select("id, slug, listing_type")
+      .eq("id", idCheck.data)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, message: "Fiche introuvable." };
+    }
+
+    const baseUpdate: {
+      status: "published";
+      is_verified?: boolean;
+      expires_at?: string;
+    } = {
+      status: "published",
+    };
+    if (verifyCheck.data) {
+      baseUpdate.is_verified = true;
+    }
+    if (existing.listing_type === "annonce") {
+      baseUpdate.expires_at = computeAdExpiresAt();
+    }
+
+    let { error } = await admin
+      .from("listings")
+      .update(baseUpdate)
+      .eq("id", existing.id);
+
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      const { expires_at: _unused, ...fallbackUpdate } = baseUpdate;
+      void _unused;
+      ({ error } = await admin
+        .from("listings")
+        .update(fallbackUpdate)
+        .eq("id", existing.id));
+    }
+
+    if (error) {
+      return { success: false, message: "Impossible d'approuver la fiche." };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${existing.slug}`);
+
+    return {
+      success: true,
+      message: verifyCheck.data
+        ? "Fiche approuvée, publiée et marquée vérifiée ✓"
+        : "Fiche approuvée et mise en ligne !",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}
+
+export async function extendListingExpirationAction(
+  listingId: string,
+): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const idCheck = uuidSchema.safeParse(listingId);
+  if (!idCheck.success) {
+    return { success: false, message: "Identifiant de fiche invalide." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("listings")
+      .update({ expires_at: computeAdExpiresAt() })
+      .eq("id", idCheck.data)
+      .select("slug")
+      .maybeSingle();
+
+    if (error || !data) {
+      return {
+        success: false,
+        message: "Impossible de prolonger la date d'expiration.",
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${data.slug}`);
+
+    return { success: true, message: "Expiration prolongée de 30 jours." };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}
+
 export async function setListingStatusAction(
   listingId: string,
   nextStatus: ListingStatus,
@@ -209,7 +330,9 @@ export async function setListingStatusAction(
           ? "Fiche remise en ligne."
           : nextStatus === "archived"
             ? "Fiche masquée / archivée."
-            : "Statut mis à jour.",
+            : nextStatus === "rejected"
+              ? "Fiche refusée."
+              : "Statut mis à jour.",
     };
   } catch {
     return { success: false, message: "Erreur serveur." };
@@ -348,7 +471,7 @@ export async function quickSeedListingAction(
     const slug = generateListingSlug(parsed.data.title);
     const editToken = randomBytes(16).toString("hex");
 
-    const { error } = await admin.from("listings").insert({
+    const baseInsert = {
       slug,
       listing_type: parsed.data.listing_type,
       category_id: parsed.data.category_id,
@@ -362,9 +485,21 @@ export async function quickSeedListingAction(
       image_urls: [],
       audio_url: null,
       edit_token: editToken,
-      status: "published",
+      status: "published" as const,
       is_verified: parsed.data.is_verified,
+    };
+
+    const expiresAt =
+      parsed.data.listing_type === "annonce" ? computeAdExpiresAt() : null;
+
+    let { error } = await admin.from("listings").insert({
+      ...baseInsert,
+      expires_at: expiresAt,
     });
+
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      ({ error } = await admin.from("listings").insert(baseInsert));
+    }
 
     if (error) {
       return { success: false, message: "Impossible d'ajouter cette fiche." };

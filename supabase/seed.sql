@@ -78,7 +78,7 @@ VALUES
 ON CONFLICT (slug) DO NOTHING;
 
 -- -----------------------------------------------------------------------------
--- 5. Localités clés : Diaspora (France, Mayotte, La Réunion, Autre)
+-- 5. Localités clés : Diaspora (France, La Réunion, Autre — hors Mayotte V1)
 -- -----------------------------------------------------------------------------
 INSERT INTO public.locations (island, island_label, city, slug)
 VALUES
@@ -86,8 +86,6 @@ VALUES
   ('diaspora', 'Diaspora', 'Paris / Île-de-France', 'diaspora-paris'),
   ('diaspora', 'Diaspora', 'Lyon (France)', 'diaspora-lyon'),
   ('diaspora', 'Diaspora', 'Toulouse (France)', 'diaspora-toulouse'),
-  ('diaspora', 'Diaspora', 'Mamoudzou (Mayotte)', 'diaspora-mayotte-mamoudzou'),
-  ('diaspora', 'Diaspora', 'Autre (Mayotte)', 'diaspora-mayotte-autre'),
   ('diaspora', 'Diaspora', 'Saint-Denis (La Réunion)', 'diaspora-reunion-saint-denis'),
   ('diaspora', 'Diaspora', 'Saint-Pierre (La Réunion)', 'diaspora-reunion-saint-pierre'),
   ('diaspora', 'Diaspora', 'Autre (France)', 'diaspora-france-autre'),

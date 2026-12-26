@@ -3,18 +3,20 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { CalendarClock, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
 import {
   deleteListingAction,
+  renewListingExpirationAction,
   toggleListingArchiveAction,
   updateListingAction,
 } from "@/lib/actions/listings";
 import { cn, displayPhoneNumber, formatKmfPrice } from "@/lib/utils";
-import type { ListingStatus } from "@/types/database";
+import type { ListingStatus, ListingType } from "@/types/database";
 
 interface ManageListingData {
   slug: string;
+  listing_type: ListingType;
   title: string;
   description: string | null;
   price_kmf: number | null;
@@ -24,6 +26,7 @@ interface ManageListingData {
   image_urls: string[];
   audio_url: string | null;
   status: ListingStatus;
+  expires_at: string | null;
   city: string;
   islandShort: string;
 }
@@ -49,6 +52,7 @@ export function ManageListingForm({
   const [description, setDescription] = useState(initial.description ?? "");
   const [hasWhatsApp, setHasWhatsApp] = useState(initial.has_whatsapp);
   const [status, setStatus] = useState<ListingStatus>(initial.status);
+  const [expiresAt, setExpiresAt] = useState<string | null>(initial.expires_at);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -101,6 +105,20 @@ export function ManageListingForm({
     });
   }
 
+  function handleRenewExpiration() {
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await renewListingExpirationAction(editToken);
+      if (result.success && result.expiresAt !== undefined) {
+        setExpiresAt(result.expiresAt);
+      }
+      setFeedback({
+        type: result.success ? "success" : "error",
+        text: result.message,
+      });
+    });
+  }
+
   function handleDelete() {
     setFeedback(null);
     startTransition(async () => {
@@ -121,6 +139,23 @@ export function ManageListingForm({
   })();
 
   const isArchived = status === "archived";
+  const isModeratedLocked = status === "pending" || status === "rejected";
+  const formattedExpiry = expiresAt
+    ? new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(expiresAt))
+    : null;
+
+  const statusBadge =
+    status === "pending"
+      ? { label: "En attente de validation", cls: "bg-warning text-charcoal-deep" }
+      : status === "rejected"
+        ? { label: "Refusée", cls: "bg-error-red text-white" }
+        : isArchived
+          ? { label: "Archivée", cls: "bg-sky-wash text-[#111111]" }
+          : { label: "En ligne", cls: "bg-electric-lime text-charcoal-deep" };
 
   return (
     <div className="flex min-h-screen flex-col bg-ice-blue">
@@ -139,21 +174,21 @@ export function ManageListingForm({
           <span
             className={cn(
               "rounded-full px-3.5 py-1.5 text-xs font-semibold",
-              isArchived
-                ? "bg-sky-wash text-[#111111]"
-                : "bg-electric-lime text-charcoal-deep",
+              statusBadge.cls,
             )}
           >
-            {isArchived ? "Archivé" : "En ligne"}
+            {statusBadge.label}
           </span>
 
-          <Link
-            href={`/fiche/${initial.slug}`}
-            className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Voir la fiche</span>
-          </Link>
+          {status === "published" ? (
+            <Link
+              href={`/fiche/${initial.slug}`}
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Voir la fiche</span>
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -299,6 +334,8 @@ export function ManageListingForm({
                 <img
                   src={initial.image_urls[0]}
                   alt={title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-20 w-20 shrink-0 rounded-2xl object-cover"
                 />
               ) : (
@@ -337,16 +374,44 @@ export function ManageListingForm({
                 <span>Enregistrer les modifications</span>
               </button>
 
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={handleToggleArchive}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-ice-blue disabled:opacity-60"
-              >
-                {isArchived
-                  ? "Remettre la fiche en ligne"
-                  : "Marquer comme vendu / indisponible"}
-              </button>
+              {formattedExpiry && initial.listing_type === "annonce" ? (
+                <div className="flex flex-col gap-2 rounded-2xl bg-ice-blue p-3.5 text-sm">
+                  <p className="font-medium text-[#111111]">
+                    Expiration automatique :{" "}
+                    <span className="font-semibold">{formattedExpiry}</span>
+                  </p>
+                  {!isModeratedLocked ? (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={handleRenewExpiration}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-60"
+                    >
+                      <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                      <span>Prolonger de 30 jours</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!isModeratedLocked ? (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleToggleArchive}
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-ice-blue disabled:opacity-60"
+                >
+                  {isArchived
+                    ? "Remettre la fiche en ligne"
+                    : "Marquer comme vendu / indisponible"}
+                </button>
+              ) : (
+                <p className="rounded-2xl bg-ice-blue px-4 py-3 text-xs font-medium text-surface-variant-text">
+                  {status === "pending"
+                    ? "Votre fiche est en cours de validation par l'équipe Pajkom. Vous pouvez toujours modifier vos informations."
+                    : "Cette fiche a été refusée lors de la modération."}
+                </p>
+              )}
 
               {!confirmDelete ? (
                 <button

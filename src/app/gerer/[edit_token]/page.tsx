@@ -31,15 +31,27 @@ export default async function ManageListingPage({
 
   try {
     const admin = createAdminClient();
-    const { data } = await admin
+    let { data, error } = await admin
       .from("listings")
       .select(
-        "slug, title, description, price_kmf, landmark, phone_number, has_whatsapp, image_urls, audio_url, status, location_id",
+        "slug, listing_type, title, description, price_kmf, landmark, phone_number, has_whatsapp, image_urls, audio_url, status, expires_at, location_id",
       )
       .eq("edit_token", editToken)
       .maybeSingle();
 
-    if (data) {
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      const fallback = await admin
+        .from("listings")
+        .select(
+          "slug, listing_type, title, description, price_kmf, landmark, phone_number, has_whatsapp, image_urls, audio_url, status, location_id",
+        )
+        .eq("edit_token", editToken)
+        .maybeSingle();
+      data = fallback.data ? { ...fallback.data, expires_at: null } : null;
+      error = fallback.error;
+    }
+
+    if (data && !error) {
       const { data: loc } = await admin
         .from("locations")
         .select("island, city")
@@ -64,6 +76,7 @@ export default async function ManageListingPage({
       editToken={editToken}
       initial={{
         slug: listingData.slug,
+        listing_type: listingData.listing_type,
         title: listingData.title,
         description: listingData.description,
         price_kmf: listingData.price_kmf,
@@ -73,6 +86,7 @@ export default async function ManageListingPage({
         image_urls: listingData.image_urls,
         audio_url: listingData.audio_url,
         status: listingData.status,
+        expires_at: listingData.expires_at,
         city: locationCity,
         islandShort,
       }}

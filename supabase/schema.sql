@@ -65,9 +65,10 @@ CREATE TABLE IF NOT EXISTS public.listings (
   -- Confiance, Statut & Gestion
   user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   edit_token TEXT NOT NULL, -- Secret : ne JAMAIS exposer côté client
-  status TEXT NOT NULL DEFAULT 'published'
+  status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'published', 'archived', 'rejected')),
   is_verified BOOLEAN NOT NULL DEFAULT false,
+  expires_at TIMESTAMPTZ, -- NULL pour fiches Pro permanentes ; +30 jours pour petites annonces
 
   -- Métriques simples
   views_count INT NOT NULL DEFAULT 0,
@@ -115,6 +116,9 @@ CREATE TABLE IF NOT EXISTS public.reports (
 -- -----------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_listings_status_created
   ON public.listings(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_listings_expires_at
+  ON public.listings(expires_at)
+  WHERE expires_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_listings_category
   ON public.listings(category_id);
 CREATE INDEX IF NOT EXISTS idx_listings_location
@@ -129,7 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_reports_status
   ON public.reports(status, created_at DESC);
 
 -- -----------------------------------------------------------------------------
--- 6. Vue publique sûre (exclut phone_number, edit_token et user_id)
+-- 6. Vue publique sûre (exclut phone_number, edit_token, user_id et fiches expirées)
 -- -----------------------------------------------------------------------------
 DROP VIEW IF EXISTS public.public_listings;
 CREATE VIEW public.public_listings
@@ -152,10 +156,12 @@ SELECT
   is_verified,
   views_count,
   contact_clicks_count,
+  expires_at,
   created_at,
   updated_at
 FROM public.listings
-WHERE status = 'published';
+WHERE status = 'published'
+  AND (expires_at IS NULL OR expires_at > NOW());
 
 -- -----------------------------------------------------------------------------
 -- 7. Sécurité — Row Level Security (RLS)
@@ -178,12 +184,15 @@ CREATE POLICY "Public read locations"
   TO anon, authenticated
   USING (true);
 
--- Fiches : lecture publique uniquement sur status = 'published'
+-- Fiches : lecture publique uniquement sur status = 'published' et non expirées
 DROP POLICY IF EXISTS "Public read published listings" ON public.listings;
 CREATE POLICY "Public read published listings"
   ON public.listings FOR SELECT
   TO anon, authenticated
-  USING (status = 'published');
+  USING (
+    status = 'published'
+    AND (expires_at IS NULL OR expires_at > NOW())
+  );
 
 -- Restriction au niveau des colonnes : empêche toute lecture de phone_number / edit_token / user_id via l'API publique
 REVOKE SELECT ON public.listings FROM anon, authenticated;
@@ -191,7 +200,7 @@ GRANT SELECT (
   id, slug, listing_type, category_id, title, description, price_kmf,
   location_id, landmark, has_whatsapp, contact_name,
   image_urls, audio_url, status, is_verified, views_count,
-  contact_clicks_count, created_at, updated_at
+  contact_clicks_count, expires_at, created_at, updated_at
 ) ON public.listings TO anon, authenticated;
 
 GRANT SELECT ON public.categories TO anon, authenticated;
@@ -246,7 +255,8 @@ BEGIN
   UPDATE public.listings
   SET views_count = views_count + 1
   WHERE id = p_listing_id
-    AND status = 'published';
+    AND status = 'published'
+    AND (expires_at IS NULL OR expires_at > NOW());
 END;
 $$;
 
@@ -260,7 +270,8 @@ BEGIN
   UPDATE public.listings
   SET contact_clicks_count = contact_clicks_count + 1
   WHERE id = p_listing_id
-    AND status = 'published';
+    AND status = 'published'
+    AND (expires_at IS NULL OR expires_at > NOW());
 END;
 $$;
 
@@ -268,6 +279,33 @@ REVOKE ALL ON FUNCTION public.increment_listing_view(UUID) FROM PUBLIC, anon, au
 REVOKE ALL ON FUNCTION public.increment_contact_click(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.increment_listing_view(UUID) TO service_role;
 GRANT EXECUTE ON FUNCTION public.increment_contact_click(UUID) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.get_home_stats()
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT jsonb_build_object(
+    'totalPros', COUNT(*) FILTER (WHERE l.listing_type = 'pro'),
+    'totalAds', COUNT(*) FILTER (WHERE l.listing_type = 'annonce'),
+    'totalMutualAid', COUNT(*) FILTER (WHERE l.listing_type = 'entraide'),
+    'totalVerified', COUNT(*) FILTER (WHERE l.is_verified = true),
+    'byIsland', jsonb_build_object(
+      'ngazidja', COUNT(*) FILTER (WHERE loc.island = 'ngazidja'),
+      'ndzuwani', COUNT(*) FILTER (WHERE loc.island = 'ndzuwani'),
+      'mwali', COUNT(*) FILTER (WHERE loc.island = 'mwali'),
+      'diaspora', COUNT(*) FILTER (WHERE loc.island = 'diaspora')
+    )
+  )
+  FROM public.listings l
+  JOIN public.locations loc ON loc.id = l.location_id
+  WHERE l.status = 'published'
+    AND (l.expires_at IS NULL OR l.expires_at > NOW());
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_home_stats() TO anon, authenticated, service_role;
 
 -- -----------------------------------------------------------------------------
 -- 8. Buckets Supabase Storage (Images WebP & Notes vocales)
@@ -277,7 +315,7 @@ VALUES (
   'listing-images',
   'listing-images',
   true,
-  512000, -- 500 Ko max
+  256000, -- 250 Ko max (cible compression client < 150 Ko WebP)
   ARRAY['image/webp', 'image/jpeg', 'image/png']
 )
 ON CONFLICT (id) DO NOTHING;

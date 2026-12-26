@@ -46,8 +46,9 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
         if (!rawFile.type.startsWith("image/")) continue;
 
         const compressed = await imageCompression(rawFile, {
-          maxSizeMB: 0.35,
-          maxWidthOrHeight: 1200,
+          maxSizeMB: 0.14,
+          maxWidthOrHeight: 1000,
+          initialQuality: 0.78,
           useWebWorker: true,
           fileType: "image/webp",
         });
@@ -96,7 +97,7 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
               Photos ({photos.length}/{MAX_PHOTOS})
             </p>
             <span className="inline-flex rounded-full bg-soft-lime px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
-              Photo compressée WebP
+              WebP optimisée (&lt; 150 Ko)
             </span>
           </div>
         </div>
@@ -138,6 +139,8 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
               <img
                 src={photo.previewUrl}
                 alt="Aperçu compressé"
+                loading="lazy"
+                decoding="async"
                 className="h-24 w-full object-cover"
               />
               <span className="absolute bottom-1 left-1 rounded-full bg-deep-charcoal/80 px-2 py-0.5 text-[10px] font-medium text-white tabular-nums">

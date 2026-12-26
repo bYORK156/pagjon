@@ -15,8 +15,16 @@ import { generateListingSlug, phoneSchema } from "@/lib/utils";
 import type { ListingStatus } from "@/types/database";
 
 const MAX_IMAGES = 3;
-const MAX_IMAGE_BYTES = 512_000; // 500 Ko
+const MAX_IMAGE_BYTES = 204_800; // 200 Ko max serveur (cible compression client WebP < 150 Ko)
 const MAX_AUDIO_BYTES = 1_048_576; // 1 Mo
+const DEFAULT_AD_EXPIRATION_DAYS = 30;
+
+function computeExpiresAt(listingType: "pro" | "annonce" | "entraide"): string | null {
+  if (listingType !== "annonce") return null;
+  return new Date(
+    Date.now() + DEFAULT_AD_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+}
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
 const ALLOWED_AUDIO_TYPES = new Set([
@@ -135,6 +143,9 @@ function normalizeAudioMime(rawMime: string): string {
 export interface PublishedListingSummary {
   slug: string;
   title: string;
+  listingType: "pro" | "annonce" | "entraide";
+  status: ListingStatus;
+  expiresAt: string | null;
   phoneNumber: string;
   islandLabel: string;
   city: string;
@@ -251,7 +262,7 @@ export async function publishListingAction(
       if (file.size > MAX_IMAGE_BYTES) {
         return {
           success: false,
-          error: "Chaque photo doit faire moins de 500 Ko.",
+          error: "Chaque photo doit faire moins de 200 Ko (format WebP compressé).",
         };
       }
 
@@ -344,8 +355,10 @@ export async function publishListingAction(
       audioUrl = publicAudio.publicUrl;
     }
 
-    // Insert listing
-    const { error: insertError } = await admin.from("listings").insert({
+    // Insert listing in manual moderation queue (`pending`) by default at launch;
+    // petites annonces get an automatic 30-day expiration date.
+    const expiresAt = computeExpiresAt(data.listing_type);
+    const baseInsert = {
       slug,
       listing_type: data.listing_type,
       category_id: data.category_id,
@@ -360,9 +373,22 @@ export async function publishListingAction(
       image_urls: imageUrls,
       audio_url: audioUrl,
       edit_token: editToken,
-      status: "published",
+      status: "pending" as const,
       is_verified: false,
+    };
+
+    let { error: insertError } = await admin.from("listings").insert({
+      ...baseInsert,
+      expires_at: expiresAt,
     });
+
+    // Zero-downtime fallback if P1 SQL migration (`expires_at`) has not yet been applied
+    if (
+      insertError &&
+      (insertError.code === "42703" || insertError.code === "PGRST204")
+    ) {
+      ({ error: insertError } = await admin.from("listings").insert(baseInsert));
+    }
 
     if (insertError) {
       if (uploadedImagePaths.length > 0) {
@@ -379,12 +405,16 @@ export async function publishListingAction(
 
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/admin");
 
     return {
       success: true,
       listing: {
         slug,
         title: data.title,
+        listingType: data.listing_type,
+        status: "pending",
+        expiresAt,
         phoneNumber: data.phone_number,
         islandLabel: loc.island_label,
         city: loc.city,
@@ -405,6 +435,7 @@ export interface ManageActionResult {
   message: string;
   status?: ListingStatus;
   audioUrl?: string | null;
+  expiresAt?: string | null;
 }
 
 export async function updateListingAction(
@@ -597,6 +628,77 @@ export async function toggleListingArchiveAction(
         statusCheck.data === "archived"
           ? "Votre fiche est maintenant marquée comme vendue / indisponible."
           : "Votre fiche est de nouveau en ligne.",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur. Merci de réessayer." };
+  }
+}
+
+export async function renewListingExpirationAction(
+  editToken: string,
+): Promise<ManageActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("manage-listing", ip, 20, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de requêtes. Merci de réessayer dans quelques minutes.",
+    };
+  }
+
+  const tokenCheck = tokenSchema.safeParse(editToken);
+  if (!tokenCheck.success) {
+    return { success: false, message: "Lien de gestion invalide." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("listings")
+      .select("id, slug, listing_type, status")
+      .eq("edit_token", tokenCheck.data)
+      .maybeSingle();
+
+    if (!existing) {
+      return { success: false, message: "Fiche introuvable." };
+    }
+
+    if (existing.status !== "published" && existing.status !== "archived") {
+      return {
+        success: false,
+        message: "Cette fiche doit être validée avant d'être prolongée.",
+      };
+    }
+
+    if (existing.listing_type !== "annonce") {
+      return {
+        success: false,
+        message: "Cette fiche n'a pas de date d'expiration.",
+      };
+    }
+
+    const nextExpiresAt = computeExpiresAt("annonce");
+    const { error } = await admin
+      .from("listings")
+      .update({ expires_at: nextExpiresAt })
+      .eq("id", existing.id);
+
+    if (error) {
+      return {
+        success: false,
+        message: "Impossible de prolonger cette annonce pour le moment.",
+      };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${existing.slug}`);
+    revalidatePath(`/gerer/${tokenCheck.data}`);
+
+    return {
+      success: true,
+      expiresAt: nextExpiresAt,
+      message: "Votre annonce a été prolongée de 30 jours.",
     };
   } catch {
     return { success: false, message: "Erreur serveur. Merci de réessayer." };

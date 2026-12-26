@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, MapPin, Search, Tag, X } from "lucide-react";
+import { BadgeCheck, Building2, MapPin, Search, Tag, X } from "lucide-react";
 import { ISLANDS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import type { CategoryRow, IslandCode, ListingType } from "@/types/database";
+import type {
+  CategoryRow,
+  IslandCode,
+  ListingType,
+  LocationRow,
+} from "@/types/database";
 
 interface ExplorerFiltersProps {
   categories: CategoryRow[];
+  locations: LocationRow[];
   initialQ?: string;
   initialIsland?: IslandCode;
+  initialCity?: string;
   initialCategory?: string;
   initialType?: ListingType;
   initialVerified?: boolean;
@@ -18,8 +25,10 @@ interface ExplorerFiltersProps {
 
 export function ExplorerFilters({
   categories,
+  locations,
   initialQ = "",
   initialIsland,
+  initialCity = "",
   initialCategory = "",
   initialType,
   initialVerified = false,
@@ -27,23 +36,43 @@ export function ExplorerFilters({
   const router = useRouter();
   const [searchValue, setSearchValue] = useState(initialQ);
 
+  const visibleLocations = useMemo(() => {
+    if (!initialIsland) return locations;
+    return locations.filter((l) => l.island === initialIsland);
+  }, [locations, initialIsland]);
+
   function pushParams(overrides: {
     q?: string | null;
     island?: string | null;
+    city?: string | null;
     category?: string | null;
     type?: string | null;
     verified?: boolean | null;
   }) {
     const params = new URLSearchParams();
 
-    const nextQ = overrides.q === undefined ? searchValue.trim() : (overrides.q ?? "").trim();
-    const nextIsland = overrides.island === undefined ? (initialIsland ?? "") : (overrides.island ?? "");
-    const nextCategory = overrides.category === undefined ? initialCategory : (overrides.category ?? "");
-    const nextType = overrides.type === undefined ? (initialType ?? "") : (overrides.type ?? "");
-    const nextVerified = overrides.verified === undefined ? initialVerified : Boolean(overrides.verified);
+    const nextQ =
+      overrides.q === undefined ? searchValue.trim() : (overrides.q ?? "").trim();
+    const nextIsland =
+      overrides.island === undefined
+        ? (initialIsland ?? "")
+        : (overrides.island ?? "");
+    const nextCity =
+      overrides.city === undefined ? initialCity : (overrides.city ?? "");
+    const nextCategory =
+      overrides.category === undefined
+        ? initialCategory
+        : (overrides.category ?? "");
+    const nextType =
+      overrides.type === undefined ? (initialType ?? "") : (overrides.type ?? "");
+    const nextVerified =
+      overrides.verified === undefined
+        ? initialVerified
+        : Boolean(overrides.verified);
 
     if (nextQ) params.set("q", nextQ);
     if (nextIsland) params.set("island", nextIsland);
+    if (nextCity) params.set("city", nextCity);
     if (nextCategory) params.set("category", nextCategory);
     if (nextType) params.set("type", nextType);
     if (nextVerified) params.set("verified", "1");
@@ -58,7 +87,12 @@ export function ExplorerFilters({
   }
 
   const isAllSelected =
-    !initialType && !initialVerified && !initialIsland && !initialCategory && !initialQ;
+    !initialType &&
+    !initialVerified &&
+    !initialIsland &&
+    !initialCity &&
+    !initialCategory &&
+    !initialQ;
 
   return (
     <div className="flex flex-col gap-3">
@@ -68,13 +102,16 @@ export function ExplorerFilters({
         className="flex flex-col gap-2 rounded-[28px] border border-outline-variant bg-white p-2 sm:flex-row sm:items-center sm:rounded-full"
       >
         <div className="flex min-h-12 flex-1 items-center gap-2.5 px-3">
-          <Search className="h-5 w-5 shrink-0 text-surface-variant-text" aria-hidden="true" />
+          <Search
+            className="h-5 w-5 shrink-0 text-surface-variant-text"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            aria-label="Rechercher un professionnel, service ou annonce"
-            placeholder="Plombier, taxi, médecin, studio..."
+            aria-label="Rechercher un professionnel, une ville, un quartier ou une annonce"
+            placeholder="Plombier, Moroni, taxi, quartier..."
             className="w-full border-0 bg-transparent p-0 text-base text-[#111111] placeholder:text-muted-gray focus:outline-none focus:ring-0"
           />
           {searchValue ? (
@@ -85,7 +122,7 @@ export function ExplorerFilters({
                 pushParams({ q: "" });
               }}
               aria-label="Effacer la recherche"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-ice-blue text-charcoal-deep"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ice-blue text-charcoal-deep"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -178,11 +215,16 @@ export function ExplorerFilters({
 
         {/* Island Select Pill */}
         <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
-          <MapPin className="h-4 w-4 shrink-0 text-surface-variant-text" aria-hidden="true" />
+          <MapPin
+            className="h-4 w-4 shrink-0 text-surface-variant-text"
+            aria-hidden="true"
+          />
           <span className="sr-only">Filtrer par île</span>
           <select
             value={initialIsland ?? ""}
-            onChange={(e) => pushParams({ island: e.target.value || null })}
+            onChange={(e) =>
+              pushParams({ island: e.target.value || null, city: null })
+            }
             className="cursor-pointer border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111] focus:outline-none focus:ring-0"
           >
             <option value="">Par île</option>
@@ -194,9 +236,42 @@ export function ExplorerFilters({
           </select>
         </label>
 
+        {/* City Select Pill */}
+        <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
+          <Building2
+            className="h-4 w-4 shrink-0 text-surface-variant-text"
+            aria-hidden="true"
+          />
+          <span className="sr-only">Filtrer par ville</span>
+          <select
+            value={initialCity}
+            onChange={(e) => {
+              const slug = e.target.value || null;
+              const matched = slug
+                ? locations.find((l) => l.slug === slug)
+                : null;
+              pushParams({
+                city: slug,
+                island: matched ? matched.island : undefined,
+              });
+            }}
+            className="max-w-[170px] cursor-pointer truncate border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111] focus:outline-none focus:ring-0"
+          >
+            <option value="">Par ville</option>
+            {visibleLocations.map((loc) => (
+              <option key={loc.slug} value={loc.slug}>
+                {loc.city}
+              </option>
+            ))}
+          </select>
+        </label>
+
         {/* Category Select Pill */}
         <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
-          <Tag className="h-4 w-4 shrink-0 text-surface-variant-text" aria-hidden="true" />
+          <Tag
+            className="h-4 w-4 shrink-0 text-surface-variant-text"
+            aria-hidden="true"
+          />
           <span className="sr-only">Filtrer par catégorie</span>
           <select
             value={initialCategory}
