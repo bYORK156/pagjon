@@ -284,7 +284,11 @@ export function AdminDashboard({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:gap-6 md:px-6 md:py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:gap-6 md:px-6 md:py-6"
+      >
         {/* Top 4 KPI Cards (Stitch AdminModeration parity) */}
         <section className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4 lg:gap-4">
           <article className="flex flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 md:p-6">
@@ -783,8 +787,11 @@ export function AdminDashboard({
                 className="grid grid-cols-1 gap-4 rounded-[24px] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
               >
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Type</label>
+                  <label htmlFor="seed-type" className="text-sm font-medium">
+                    Type
+                  </label>
                   <select
+                    id="seed-type"
                     value={seedType}
                     onChange={(e) => setSeedType(e.target.value as ListingType)}
                     className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
@@ -796,8 +803,14 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Catégorie</label>
+                  <label
+                    htmlFor="seed-category"
+                    className="text-sm font-medium"
+                  >
+                    Catégorie
+                  </label>
                   <select
+                    id="seed-category"
                     value={seedCategoryId}
                     onChange={(e) => setSeedCategoryId(Number(e.target.value))}
                     className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
@@ -811,8 +824,11 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Île</label>
+                  <label htmlFor="seed-island" className="text-sm font-medium">
+                    Île
+                  </label>
                   <select
+                    id="seed-island"
                     value={seedIsland}
                     onChange={(e) =>
                       handleIslandChange(e.target.value as IslandCode)
@@ -828,8 +844,11 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Ville</label>
+                  <label htmlFor="seed-city" className="text-sm font-medium">
+                    Ville
+                  </label>
                   <select
+                    id="seed-city"
                     value={seedLocationId}
                     onChange={(e) => setSeedLocationId(Number(e.target.value))}
                     className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
@@ -843,8 +862,11 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Titre *</label>
+                  <label htmlFor="seed-title" className="text-sm font-medium">
+                    Titre *
+                  </label>
                   <input
+                    id="seed-title"
                     type="text"
                     required
                     value={seedTitle}
@@ -855,8 +877,11 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Téléphone *</label>
+                  <label htmlFor="seed-phone" className="text-sm font-medium">
+                    Téléphone *
+                  </label>
                   <input
+                    id="seed-phone"
                     type="tel"
                     required
                     value={seedPhone}
@@ -867,8 +892,14 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">Repère local</label>
+                  <label
+                    htmlFor="seed-landmark"
+                    className="text-sm font-medium"
+                  >
+                    Repère local
+                  </label>
                   <input
+                    id="seed-landmark"
                     type="text"
                     value={seedLandmark}
                     onChange={(e) => setSeedLandmark(e.target.value)}
@@ -878,10 +909,11 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">
+                  <label htmlFor="seed-price" className="text-sm font-medium">
                     Prix KMF (optionnel)
                   </label>
                   <input
+                    id="seed-price"
                     type="text"
                     inputMode="numeric"
                     value={seedPrice}
@@ -891,8 +923,14 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5 md:col-span-2">
-                  <label className="text-sm font-medium">Description</label>
+                  <label
+                    htmlFor="seed-description"
+                    className="text-sm font-medium"
+                  >
+                    Description
+                  </label>
                   <input
+                    id="seed-description"
                     type="text"
                     value={seedDescription}
                     onChange={(e) => setSeedDescription(e.target.value)}

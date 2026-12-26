@@ -76,6 +76,12 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="fr" className={urbanist.variable}>
       <body className="min-h-screen bg-ice-blue text-[#111111] font-sans antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-full focus:bg-deep-charcoal focus:px-5 focus:text-sm focus:font-semibold focus:text-electric-lime"
+        >
+          Aller au contenu principal
+        </a>
         <OfflineIndicator />
         <div className="flex min-h-screen flex-col">{children}</div>
         <InstallPromptBanner />

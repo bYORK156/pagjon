@@ -257,20 +257,23 @@ export function ListingPhoneRevealBadge() {
 
   if (contact) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-lime px-3 py-1 text-xs font-semibold text-charcoal-deep tabular-nums">
-        <a href={contact.telUrl} className="hover:underline">
+      <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-soft-lime py-0.5 pr-1 pl-3.5 text-xs font-semibold text-charcoal-deep tabular-nums">
+        <a
+          href={contact.telUrl}
+          className="inline-flex min-h-11 items-center hover:underline"
+        >
           {contact.phoneDisplay}
         </a>
         <button
           type="button"
           onClick={handleCopy}
           aria-label="Copier le numéro"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-charcoal-deep hover:bg-ice-blue"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-charcoal-deep hover:bg-ice-blue"
         >
           {copied ? (
-            <Check className="h-3.5 w-3.5 text-whatsapp" aria-hidden="true" />
+            <Check className="h-4 w-4 text-whatsapp" aria-hidden="true" />
           ) : (
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            <Copy className="h-4 w-4" aria-hidden="true" />
           )}
         </button>
       </span>
@@ -282,7 +285,7 @@ export function ListingPhoneRevealBadge() {
       type="button"
       disabled={isPending}
       onClick={() => triggerReveal("reveal")}
-      className="inline-flex items-center gap-1.5 rounded-full bg-ice-blue px-3 py-1 text-xs font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-70"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ice-blue px-4 text-xs font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-70"
     >
       {isPending ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

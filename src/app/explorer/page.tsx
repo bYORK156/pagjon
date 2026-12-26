@@ -101,7 +101,11 @@ export default async function ExplorerPage({
     <div className="flex min-h-screen flex-col bg-ice-blue">
       <SiteHeader activeTab={activeTab} />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 md:gap-6 md:px-6 md:py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 md:gap-6 md:px-6 md:py-6"
+      >
         {/* Heading & Count */}
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>

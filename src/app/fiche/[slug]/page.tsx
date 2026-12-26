@@ -126,7 +126,11 @@ export default async function ListingDetailPage({
         />
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-4 px-4 py-2 md:px-6 md:py-4 lg:grid-cols-12 lg:gap-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-4 px-4 py-2 md:px-6 md:py-4 lg:grid-cols-12 lg:gap-6"
+      >
         {/* Left Column (7 cols on desktop): Photo Gallery + Description */}
         <div className="flex flex-col gap-4 lg:col-span-7">
           {firstImage ? (

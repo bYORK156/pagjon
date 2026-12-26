@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { Flag, X } from "lucide-react";
 import { submitReportAction } from "@/lib/actions/reports";
 import type { ReportReason } from "@/types/database";
@@ -12,6 +13,9 @@ const REPORT_REASONS: ReadonlyArray<{ value: ReportReason; label: string }> = [
   { value: "contenu_inapproprie", label: "Contenu inapproprié" },
   { value: "autre", label: "Autre problème" },
 ];
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface ReportListingModalProps {
   listingId: string;
@@ -27,6 +31,11 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+
   function handleOpen() {
     setFeedback(null);
     setIsOpen(true);
@@ -36,6 +45,59 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
     if (isPending) return;
     setIsOpen(false);
   }
+
+  // Keyboard accessibility: initial focus, Escape to close, Tab focus trap, restore trigger focus on close
+  useEffect(() => {
+    if (!isOpen) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        triggerRef.current?.focus();
+      }
+      return;
+    }
+
+    wasOpenRef.current = true;
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (!isPending) {
+          event.preventDefault();
+          setIsOpen(false);
+        }
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey) {
+        if (
+          document.activeElement === first ||
+          !dialogRef.current.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, isPending]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,6 +122,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={handleOpen}
         className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-surface-variant-text underline transition-colors duration-150 hover:text-[#111111]"
@@ -74,6 +137,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
           onClick={handleClose}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-dialog-title"
@@ -85,13 +149,14 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                 id="report-dialog-title"
                 className="text-xl font-semibold tracking-[-0.01em] text-[#111111]"
               >
-                Signaler un problème
+                Signaler cette annonce
               </h2>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={handleClose}
-                aria-label="Fermer"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ice-blue text-[#111111] transition-colors hover:bg-sky-wash"
+                aria-label="Fermer la fenêtre de signalement"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ice-blue text-[#111111] transition-colors hover:bg-sky-wash"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -99,7 +164,10 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
 
             {feedback?.type === "success" ? (
               <div className="flex flex-col gap-4">
-                <p className="rounded-2xl bg-soft-lime p-4 text-base font-medium text-charcoal-deep">
+                <p
+                  role="status"
+                  className="rounded-2xl bg-soft-lime p-4 text-base font-medium text-charcoal-deep"
+                >
                   {feedback.text}
                 </p>
                 <button
@@ -134,17 +202,26 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                   ))}
                 </fieldset>
 
-                <textarea
-                  value={details}
-                  onChange={(e) => setDetails(e.target.value)}
-                  maxLength={500}
-                  rows={2}
-                  placeholder="Précision utile (facultatif)..."
-                  className="w-full rounded-2xl border border-outline-variant bg-ice-blue/60 px-4 py-3 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="report-details"
+                    className="text-sm font-medium text-[#111111]"
+                  >
+                    Précision utile (facultatif)
+                  </label>
+                  <textarea
+                    id="report-details"
+                    value={details}
+                    onChange={(e) => setDetails(e.target.value)}
+                    maxLength={500}
+                    rows={2}
+                    placeholder="Expliquez brièvement le problème constaté..."
+                    className="w-full rounded-2xl border border-outline-variant bg-ice-blue/60 px-4 py-3 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
+                  />
+                </div>
 
                 {feedback?.type === "error" ? (
-                  <p className="text-sm font-medium text-error-red">
+                  <p role="alert" className="text-sm font-medium text-error-red">
                     {feedback.text}
                   </p>
                 ) : null}
@@ -156,6 +233,18 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                 >
                   {isPending ? "Envoi en cours..." : "Envoyer le signalement"}
                 </button>
+
+                <p className="text-center text-xs text-surface-variant-text">
+                  Votre signalement est traité uniquement pour la modération de
+                  Pajkom.{" "}
+                  <Link
+                    href="/confidentialite"
+                    className="font-semibold text-[#111111] underline"
+                  >
+                    Politique de confidentialité
+                  </Link>
+                  .
+                </p>
               </form>
             )}
           </div>

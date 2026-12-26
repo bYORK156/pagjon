@@ -192,7 +192,11 @@ export function ManageListingForm({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:px-6 md:py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:px-6 md:py-6"
+      >
         <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[#111111] md:text-[36px]">
           Gérer ma fiche
         </h1>
@@ -230,7 +234,7 @@ export function ManageListingForm({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 
@@ -248,7 +252,7 @@ export function ManageListingForm({
                   required
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -266,7 +270,7 @@ export function ManageListingForm({
                   value={priceKmf}
                   onChange={(e) => setPriceKmf(e.target.value)}
                   placeholder="Optionnel"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
             </div>
@@ -283,7 +287,7 @@ export function ManageListingForm({
                 type="text"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 
@@ -299,7 +303,7 @@ export function ManageListingForm({
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 

@@ -32,7 +32,11 @@ export function AdminLoginForm() {
   }
 
   return (
-    <div className="hero-wash flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="hero-wash flex min-h-screen flex-col items-center justify-center px-4 py-10"
+    >
       <div className="flex w-full max-w-md flex-col gap-5 rounded-[32px] border border-outline-variant bg-white p-6 md:p-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-deep-charcoal text-electric-lime">
@@ -64,7 +68,7 @@ export function AdminLoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@pajkom.km"
-              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
             />
           </div>
 
@@ -82,7 +86,7 @@ export function AdminLoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
             />
           </div>
 
@@ -113,12 +117,12 @@ export function AdminLoginForm() {
 
         <Link
           href="/"
-          className="inline-flex min-h-10 items-center justify-center gap-1.5 text-sm font-medium text-surface-variant-text hover:text-[#111111]"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-surface-variant-text hover:text-[#111111]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Retour à l&apos;annuaire</span>
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

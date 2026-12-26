@@ -29,7 +29,11 @@ export default function OfflinePage() {
         </span>
       </header>
 
-      <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-center gap-8 px-4 py-8 md:px-6 md:py-12 lg:grid-cols-12 lg:gap-10">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-center gap-8 px-4 py-8 md:px-6 md:py-12 lg:grid-cols-12 lg:gap-10"
+      >
         {/* Left: Offline Status & Actions */}
         <section className="flex flex-col items-center gap-5 text-center lg:col-span-5 lg:items-start lg:text-left">
           <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-deep-charcoal text-white">

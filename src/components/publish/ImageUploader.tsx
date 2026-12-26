@@ -150,7 +150,7 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
                 type="button"
                 onClick={() => handleRemove(photo.id)}
                 aria-label="Retirer cette photo"
-                className="absolute top-1 right-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-deep-charcoal text-white"
+                className="absolute top-1 right-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal/90 text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

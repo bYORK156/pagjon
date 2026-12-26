@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Pajkom Stitch Design System Tokens */
+  /* Pajkom Stitch Design System Tokens (WCAG AA contrast calibrated) */
   --color-electric-lime: #deff2e;
   --color-soft-lime: #f2ffad;
   --color-deep-charcoal: #232323;
   --color-charcoal-deep: #1c1c1e;
   --color-charcoal-surface: #303030;
-  --color-steel-blue: #6b8499;
+  --color-steel-blue: #94b0c7;
   --color-ice-blue: #eef4ff;
   --color-sky-wash: #dceaff;
   --color-whatsapp: #16a34a;
   --color-warning: #f59e0b;
-  --color-muted-gray: #64748b;
+  --color-muted-gray: #4b5563;
   --color-surface-variant-text: #3a4858;
   --color-dark-surface-variant-text: #c4c4c4;
   --color-outline-variant: #e2e8f0;
@@ -44,6 +44,13 @@
   button,
   a {
     touch-action: manipulation;
+  }
+
+  /* High-visibility dual-ring keyboard focus indicator (visible on light & dark surfaces) */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid #111111;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px #deff2e;
   }
 }
 

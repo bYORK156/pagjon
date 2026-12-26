@@ -174,36 +174,37 @@ export function PublishForm({
           <span className="hidden sm:inline">Annuler</span>
         </Link>
 
-        {/* Desktop 3-Step Pill Progress Bar */}
-        <div
-          role="tablist"
+        {/* Desktop 3-Step Pill Progress Navigation */}
+        <nav
           aria-label="Étapes de publication"
-          className="hidden items-center gap-1 rounded-full bg-deep-charcoal p-1 lg:inline-flex"
+          className="hidden lg:block"
         >
-          {(
-            [
-              { n: 1, label: "1. Catégorie" },
-              { n: 2, label: "2. Contact" },
-              { n: 3, label: "3. Vocal/Photo" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.n}
-              type="button"
-              role="tab"
-              aria-selected={step === item.n}
-              onClick={() => goToStep(item.n)}
-              className={cn(
-                "min-h-11 rounded-full px-5 text-sm font-medium transition-colors",
-                step === item.n
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+          <ol className="inline-flex items-center gap-1 rounded-full bg-deep-charcoal p-1">
+            {(
+              [
+                { n: 1, label: "1. Catégorie" },
+                { n: 2, label: "2. Contact" },
+                { n: 3, label: "3. Vocal/Photo" },
+              ] as const
+            ).map((item) => (
+              <li key={item.n}>
+                <button
+                  type="button"
+                  aria-current={step === item.n ? "step" : undefined}
+                  onClick={() => goToStep(item.n)}
+                  className={cn(
+                    "min-h-11 rounded-full px-5 text-sm font-medium transition-colors",
+                    step === item.n
+                      ? "bg-electric-lime font-semibold text-charcoal-deep"
+                      : "text-white hover:text-electric-lime",
+                  )}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
         <h1 className="text-lg font-semibold text-[#111111] lg:hidden">
           Publier sur Pajkom
@@ -214,6 +215,7 @@ export function PublishForm({
         </span>
       </header>
 
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
       <form
         onSubmit={handleSubmit}
         className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-5 px-4 py-3 pb-10 md:px-6 md:py-5 lg:grid-cols-12 lg:gap-6"
@@ -231,35 +233,33 @@ export function PublishForm({
         />
 
         {/* Mobile 3-Step Pill Bar */}
-        <div
-          role="tablist"
-          aria-label="Étapes de publication"
-          className="grid grid-cols-3 gap-1 rounded-full bg-deep-charcoal p-1 lg:hidden"
-        >
-          {(
-            [
-              { n: 1, label: "1. Type" },
-              { n: 2, label: "2. Contact" },
-              { n: 3, label: "3. Média" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.n}
-              type="button"
-              role="tab"
-              aria-selected={step === item.n}
-              onClick={() => goToStep(item.n)}
-              className={cn(
-                "min-h-11 rounded-full px-2 text-xs font-medium transition-colors sm:text-sm",
-                step === item.n
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <nav aria-label="Étapes de publication" className="lg:hidden">
+          <ol className="grid grid-cols-3 gap-1 rounded-full bg-deep-charcoal p-1">
+            {(
+              [
+                { n: 1, label: "1. Type" },
+                { n: 2, label: "2. Contact" },
+                { n: 3, label: "3. Média" },
+              ] as const
+            ).map((item) => (
+              <li key={item.n}>
+                <button
+                  type="button"
+                  aria-current={step === item.n ? "step" : undefined}
+                  onClick={() => goToStep(item.n)}
+                  className={cn(
+                    "min-h-11 w-full rounded-full px-2 text-xs font-medium transition-colors sm:text-sm",
+                    step === item.n
+                      ? "bg-electric-lime font-semibold text-charcoal-deep"
+                      : "text-white",
+                  )}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
         {/* Left 7 Cols on Desktop (Step 1 + Step 2) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
@@ -298,6 +298,7 @@ export function PublishForm({
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectType(key)}
                     className={cn(
                       "flex min-h-20 items-center gap-3 rounded-[24px] p-4 text-left transition-colors sm:flex-col sm:items-start",
@@ -340,6 +341,7 @@ export function PublishForm({
                     <button
                       key={cat.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setCategoryId(cat.id)}
                       className={cn(
                         "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-colors",
@@ -394,7 +396,7 @@ export function PublishForm({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ex : Moussa Plomberie & Sanitaire"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -405,6 +407,7 @@ export function PublishForm({
                     <button
                       key={item.code}
                       type="button"
+                      aria-pressed={island === item.code}
                       onClick={() => handleSelectIsland(item.code)}
                       className={cn(
                         "min-h-12 rounded-full text-sm font-medium transition-colors",
@@ -430,7 +433,7 @@ export function PublishForm({
                   id="publish-city"
                   value={locationId}
                   onChange={(e) => setLocationId(Number(e.target.value))}
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
                 >
                   {islandLocations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
@@ -453,7 +456,7 @@ export function PublishForm({
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
                   placeholder="Ex : En face de la station Total"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -477,7 +480,7 @@ export function PublishForm({
                     placeholder={
                       island === "diaspora" ? "+33 6 12 34 56 78" : "331 23 45"
                     }
-                    className="min-h-12 w-full flex-1 border-0 bg-transparent px-3.5 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:outline-none focus:ring-0"
+                    className="min-h-12 w-full flex-1 border-0 bg-transparent px-3.5 text-base text-[#111111] tabular-nums placeholder:text-muted-gray"
                   />
                 </div>
               </div>
@@ -496,7 +499,7 @@ export function PublishForm({
                   value={priceKmf}
                   onChange={(e) => setPriceKmf(e.target.value)}
                   placeholder="Ex : 25 000"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -513,7 +516,7 @@ export function PublishForm({
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="Ex : Moussa"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -543,7 +546,7 @@ export function PublishForm({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Expliquez brièvement votre service ou ce que vous proposez..."
-                  className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white focus:outline-none"
+                  className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
             </div>
@@ -606,6 +609,26 @@ export function PublishForm({
             )}
           </button>
 
+          <p className="text-center text-xs leading-relaxed text-surface-variant-text">
+            Vos informations sont utilisées uniquement pour publier et modérer
+            votre fiche sur Pajkom (modération manuelle avant mise en ligne ;
+            vous pourrez modifier ou supprimer votre fiche à tout moment).{" "}
+            <Link
+              href="/confidentialite"
+              className="font-semibold text-[#111111] underline"
+            >
+              Politique de confidentialité
+            </Link>{" "}
+            et{" "}
+            <Link
+              href="/cgu"
+              className="font-semibold text-[#111111] underline"
+            >
+              CGU
+            </Link>
+            .
+          </p>
+
           <button
             type="button"
             onClick={() => goToStep(2)}
@@ -624,6 +647,7 @@ export function PublishForm({
           ) : null}
         </aside>
       </form>
+      </main>
     </div>
   );
 }

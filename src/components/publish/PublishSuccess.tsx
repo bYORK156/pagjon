@@ -73,7 +73,11 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
         </Link>
       </header>
 
-      <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-start gap-5 px-4 py-6 md:px-6 md:py-10 lg:grid-cols-12 lg:gap-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-start gap-5 px-4 py-6 md:px-6 md:py-10 lg:grid-cols-12 lg:gap-6"
+      >
         {/* Left 7 cols: Confirmation Bento Card */}
         <section className="flex flex-col items-center gap-5 rounded-[32px] border border-outline-variant bg-white p-6 text-center md:p-8 lg:col-span-7">
           <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep">

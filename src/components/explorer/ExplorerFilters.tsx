@@ -112,7 +112,7 @@ export function ExplorerFilters({
             onChange={(e) => setSearchValue(e.target.value)}
             aria-label="Rechercher un professionnel, une ville, un quartier ou une annonce"
             placeholder="Plombier, Moroni, taxi, quartier..."
-            className="w-full border-0 bg-transparent p-0 text-base text-[#111111] placeholder:text-muted-gray focus:outline-none focus:ring-0"
+            className="w-full rounded-xl border-0 bg-transparent px-1 py-1 text-base text-[#111111] placeholder:text-muted-gray"
           />
           {searchValue ? (
             <button
@@ -225,7 +225,7 @@ export function ExplorerFilters({
             onChange={(e) =>
               pushParams({ island: e.target.value || null, city: null })
             }
-            className="cursor-pointer border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111] focus:outline-none focus:ring-0"
+            className="cursor-pointer rounded-lg border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111]"
           >
             <option value="">Par île</option>
             {ISLANDS.map((island) => (
@@ -255,7 +255,7 @@ export function ExplorerFilters({
                 island: matched ? matched.island : undefined,
               });
             }}
-            className="max-w-[170px] cursor-pointer truncate border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111] focus:outline-none focus:ring-0"
+            className="max-w-[170px] cursor-pointer truncate rounded-lg border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111]"
           >
             <option value="">Par ville</option>
             {visibleLocations.map((loc) => (
@@ -276,7 +276,7 @@ export function ExplorerFilters({
           <select
             value={initialCategory}
             onChange={(e) => pushParams({ category: e.target.value || null })}
-            className="cursor-pointer border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111] focus:outline-none focus:ring-0"
+            className="cursor-pointer rounded-lg border-0 bg-transparent p-0 pr-1 text-sm font-medium text-[#111111]"
           >
             <option value="">Catégorie</option>
             {categories.map((cat) => (

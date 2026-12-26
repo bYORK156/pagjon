@@ -50,7 +50,11 @@ export default async function HomePage() {
     <div className="hero-wash flex min-h-screen flex-col">
       <SiteHeader activeTab="explorer" />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-4 md:gap-8 md:px-6 md:py-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-4 md:gap-8 md:px-6 md:py-6"
+      >
         {/* Hero & Search (Stitch Mobile + Desktop Parity) */}
         <section className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
@@ -78,7 +82,7 @@ export default async function HomePage() {
                   name="q"
                   type="search"
                   placeholder="Plombier, taxi, médecin, téléphone..."
-                  className="w-full border-0 bg-transparent p-0 text-base text-[#111111] placeholder:text-muted-gray focus:outline-none focus:ring-0"
+                  className="w-full rounded-xl border-0 bg-transparent px-1 py-1 text-base text-[#111111] placeholder:text-muted-gray"
                 />
               </div>
 
@@ -94,7 +98,7 @@ export default async function HomePage() {
                   id="home-island-select"
                   name="island"
                   defaultValue=""
-                  className="w-full cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-[#111111] focus:outline-none focus:ring-0"
+                  className="w-full cursor-pointer rounded-lg border-0 bg-transparent px-1 py-1 text-sm font-semibold text-[#111111]"
                 >
                   <option value="">Toutes les îles</option>
                   {ISLANDS.map((island) => (
@@ -221,7 +225,7 @@ export default async function HomePage() {
                     key={island.code}
                     href={`/explorer?island=${island.code}`}
                     className={cn(
-                      "inline-flex min-h-10 items-center justify-center rounded-full px-3 py-1.5 text-center text-xs font-semibold tabular-nums transition-opacity duration-150 hover:opacity-90 md:text-sm",
+                      "inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-center text-xs font-semibold tabular-nums transition-opacity duration-150 hover:opacity-90 md:text-sm",
                       barClass,
                     )}
                   >
@@ -416,7 +420,7 @@ export default async function HomePage() {
                         <p className="text-base font-medium leading-snug text-[#111111]">
                           {item.title}
                         </p>
-                        <p className="text-sm font-medium text-[#111111]/75">
+                        <p className="text-sm font-medium text-[#1c2733]">
                           {item.location.city} ·{" "}
                           {item.is_verified
                             ? "Vérifié"
