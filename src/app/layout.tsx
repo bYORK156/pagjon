@@ -13,7 +13,7 @@ import "./globals.css";
 
 const urbanist = Urbanist({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   variable: "--font-urbanist",
   display: "swap",
 });
@@ -41,9 +41,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [
       {
         url: "/icons/apple-touch-icon.png",
@@ -65,7 +67,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#EEF4FF",
+  themeColor: "#EBFFE5",
 };
 
 interface RootLayoutProps {
@@ -75,10 +77,23 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="fr" className={urbanist.variable}>
-      <body className="min-h-screen bg-ice-blue text-[#111111] font-sans antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen bg-surface-canvas text-[#111111] font-sans antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-full focus:bg-deep-charcoal focus:px-5 focus:text-sm focus:font-semibold focus:text-electric-lime"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-12 focus:items-center focus:rounded-full focus:bg-deep-charcoal focus:px-5 focus:text-sm focus:font-semibold focus:text-sun-gold"
         >
           Aller au contenu principal
         </a>

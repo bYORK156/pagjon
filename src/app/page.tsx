@@ -1,15 +1,4 @@
 import Link from "next/link";
-import {
-  BadgeCheck,
-  Car,
-  HeartHandshake,
-  MapPin,
-  Megaphone,
-  Mic,
-  Plus,
-  Search,
-  Store,
-} from "lucide-react";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
 import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import {
@@ -18,6 +7,7 @@ import {
 } from "@/components/listing/RevealContactActions";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { ISLANDS } from "@/lib/constants";
 import { getActiveBanner } from "@/lib/queries/banners";
 import { getHomeData } from "@/lib/queries/listings";
@@ -25,10 +15,12 @@ import { cn, isActivelyFeatured } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const LIME_HIGHLIGHT_CATEGORIES = new Set([
+const GOLD_HIGHLIGHT_CATEGORIES = new Set([
   "transports-taxi",
   "entraide-coups-de-main",
 ]);
+
+const ARTISAN_HIGHLIGHT_CATEGORIES = new Set(["artisans-batiment"]);
 
 export default async function HomePage() {
   const [{ categories, recentListings, activityListings, stats, error }, homeBanner] =
@@ -60,7 +52,7 @@ export default async function HomePage() {
         {/* Hero & Search (Stitch Mobile + Desktop Parity) */}
         <section className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
-            <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#111111] text-balance md:text-[52px] md:leading-[1.1]">
+            <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#111111] text-balance md:text-[52px] md:font-medium md:leading-[1.1]">
               Trouvez un pro ou un service aux Comores
             </h1>
           </div>
@@ -69,12 +61,12 @@ export default async function HomePage() {
             <form
               action="/explorer"
               method="get"
-              className="grid grid-cols-1 gap-2 rounded-[28px] border border-outline-variant bg-white p-2 md:grid-cols-12 md:rounded-full"
+              className="grid grid-cols-1 gap-2 rounded-[28px] border border-outline-variant bg-white p-2 shadow-[var(--shadow-card)] md:grid-cols-12 md:rounded-full"
             >
               <div className="flex min-h-12 items-center gap-2.5 px-3 md:col-span-7">
-                <Search
-                  className="h-5 w-5 shrink-0 text-surface-variant-text"
-                  aria-hidden="true"
+                <MaterialIcon
+                  name="search"
+                  className="text-[22px] text-surface-variant-text"
                 />
                 <label htmlFor="home-search-input" className="sr-only">
                   Rechercher un professionnel ou un service
@@ -89,9 +81,9 @@ export default async function HomePage() {
               </div>
 
               <div className="flex min-h-12 items-center gap-2 border-t border-outline-variant px-3 md:col-span-3 md:border-t-0 md:border-l">
-                <MapPin
-                  className="h-5 w-5 shrink-0 text-surface-variant-text"
-                  aria-hidden="true"
+                <MaterialIcon
+                  name="location_on"
+                  className="text-[22px] text-surface-variant-text"
                 />
                 <label htmlFor="home-island-select" className="sr-only">
                   Choisir une île
@@ -125,22 +117,27 @@ export default async function HomePage() {
         {homeBanner ? <SponsoredBanner banner={homeBanner} /> : null}
 
         {/* KPI Cards + Segmented Island Distribution Bar */}
-        <section className="flex flex-col gap-3 md:gap-4" aria-label="Aperçu de l'annuaire">
+        <section
+          className="flex flex-col gap-3 md:gap-4"
+          aria-label="Aperçu de l'annuaire"
+        >
           <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4 lg:gap-4">
             <Link
               href="/explorer?type=pro"
-              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-soft-lime md:p-6"
+              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-sun-gold-soft md:p-6"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[32px] font-medium leading-none tracking-[-0.02em] text-[#111111] tabular-nums md:text-[44px]">
                   {stats.totalPros}
                 </span>
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-deep-charcoal text-white md:h-12 md:w-12">
-                  <Store className="h-5 w-5" aria-hidden="true" />
+                  <MaterialIcon name="storefront" className="text-[20px]" />
                 </span>
               </div>
               <div>
-                <p className="text-base font-medium text-[#111111]">Pros inscrits</p>
+                <p className="text-base font-medium text-[#111111]">
+                  Pros inscrits
+                </p>
                 <p className="hidden text-sm text-surface-variant-text md:block">
                   Artisans, santé, commerces
                 </p>
@@ -149,18 +146,20 @@ export default async function HomePage() {
 
             <Link
               href="/explorer?type=annonce"
-              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-soft-lime md:p-6"
+              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-sun-gold-soft md:p-6"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[32px] font-medium leading-none tracking-[-0.02em] text-[#111111] tabular-nums md:text-[44px]">
                   {stats.totalAds}
                 </span>
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-deep-charcoal text-white md:h-12 md:w-12">
-                  <Megaphone className="h-5 w-5" aria-hidden="true" />
+                  <MaterialIcon name="campaign" className="text-[20px]" />
                 </span>
               </div>
               <div>
-                <p className="text-base font-medium text-[#111111]">Annonces actives</p>
+                <p className="text-base font-medium text-[#111111]">
+                  Annonces actives
+                </p>
                 <p className="hidden text-sm text-surface-variant-text md:block">
                   Ventes, locations, emploi
                 </p>
@@ -169,18 +168,20 @@ export default async function HomePage() {
 
             <Link
               href="/explorer?verified=1"
-              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-soft-lime md:p-6"
+              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-sun-gold-soft md:p-6"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[32px] font-medium leading-none tracking-[-0.02em] text-[#111111] tabular-nums md:text-[44px]">
                   {stats.totalVerified}
                 </span>
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep md:h-12 md:w-12">
-                  <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-comoros-green text-white md:h-12 md:w-12">
+                  <MaterialIcon name="verified" className="text-[20px]" />
                 </span>
               </div>
               <div>
-                <p className="text-base font-medium text-[#111111]">Pros vérifiés</p>
+                <p className="text-base font-medium text-[#111111]">
+                  Pros vérifiés
+                </p>
                 <p className="hidden text-sm text-surface-variant-text md:block">
                   Numéros contrôlés
                 </p>
@@ -189,14 +190,17 @@ export default async function HomePage() {
 
             <Link
               href="/explorer?type=entraide"
-              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-soft-lime md:p-6"
+              className="flex h-full flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors duration-150 hover:bg-sun-gold-soft md:p-6"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[32px] font-medium leading-none tracking-[-0.02em] text-[#111111] tabular-nums md:text-[44px]">
                   {stats.totalMutualAid}
                 </span>
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-deep-charcoal text-whatsapp md:h-12 md:w-12">
-                  <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+                  <MaterialIcon
+                    name="volunteer_activism"
+                    className="text-[20px]"
+                  />
                 </span>
               </div>
               <div>
@@ -208,7 +212,7 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          {/* Signature Segmented Island Distribution Bar */}
+          {/* Signature Segmented Island Distribution Bar (Comoros Flag Accents) */}
           <div className="flex flex-col gap-2 rounded-[28px] border border-outline-variant bg-white p-2.5 md:flex-row md:items-center md:gap-4 md:rounded-full md:p-2 md:pl-5">
             <span className="shrink-0 px-2 text-sm font-medium text-surface-variant-text md:px-0">
               {totalByIsland > 0 ? "Fiches par île" : "Explorer par île"}
@@ -218,19 +222,19 @@ export default async function HomePage() {
                 const count = stats.byIsland[island.code];
                 const barClass =
                   island.code === "ngazidja"
-                    ? "bg-electric-lime text-charcoal-deep"
+                    ? "bg-sun-gold text-charcoal-deep"
                     : island.code === "ndzuwani"
-                      ? "bg-sky-wash text-[#111111]"
+                      ? "bg-flag-blue text-flag-blue-ink"
                       : island.code === "mwali"
                         ? "bg-deep-charcoal text-white"
-                        : "bg-ice-blue text-surface-variant-text border border-outline-variant";
+                        : "bg-surface-variant text-surface-variant-text";
 
                 return (
                   <Link
                     key={island.code}
                     href={`/explorer?island=${island.code}`}
                     className={cn(
-                      "inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-center text-xs font-semibold tabular-nums transition-opacity duration-150 hover:opacity-90 md:text-sm",
+                      "inline-flex min-h-12 items-center justify-center rounded-full px-3 py-1.5 text-center text-xs font-semibold tabular-nums transition-opacity duration-150 hover:opacity-90 md:text-sm",
                       barClass,
                     )}
                   >
@@ -244,7 +248,10 @@ export default async function HomePage() {
         </section>
 
         {/* Category Bento Grid (All 12 Supabase categories) */}
-        <section aria-labelledby="categories-heading" className="flex flex-col gap-3">
+        <section
+          aria-labelledby="categories-heading"
+          className="flex flex-col gap-3"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2
               id="categories-heading"
@@ -254,7 +261,7 @@ export default async function HomePage() {
             </h2>
             <Link
               href="/explorer"
-              className="text-sm font-semibold text-surface-variant-text underline-offset-4 hover:text-[#111111] hover:underline"
+              className="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-surface-variant-text underline-offset-4 hover:text-[#111111] hover:underline"
             >
               Tout voir
             </Link>
@@ -263,22 +270,25 @@ export default async function HomePage() {
           {categories.length > 0 ? (
             <div className="grid grid-cols-3 items-stretch gap-2.5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-3">
               {categories.map((cat) => {
-                const isLime = LIME_HIGHLIGHT_CATEGORIES.has(cat.slug);
+                const isGold = GOLD_HIGHLIGHT_CATEGORIES.has(cat.slug);
+                const isArtisan = ARTISAN_HIGHLIGHT_CATEGORIES.has(cat.slug);
                 return (
                   <Link
                     key={cat.id}
                     href={`/explorer?category=${cat.slug}`}
-                    className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-[20px] border border-outline-variant bg-white p-3 text-center transition-colors duration-150 hover:bg-soft-lime md:p-4"
+                    className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-[20px] border border-outline-variant bg-white p-3 text-center transition-colors duration-150 hover:bg-sun-gold-soft md:p-4"
                   >
                     <span
                       className={cn(
-                        "inline-flex h-10 w-10 items-center justify-center rounded-full",
-                        isLime
-                          ? "bg-electric-lime text-charcoal-deep"
-                          : "bg-deep-charcoal text-white",
+                        "inline-flex h-11 w-11 items-center justify-center rounded-full",
+                        isGold
+                          ? "bg-sun-gold text-charcoal-deep"
+                          : isArtisan
+                            ? "bg-deep-charcoal text-sun-gold"
+                            : "bg-deep-charcoal text-white",
                       )}
                     >
-                      <CategoryIcon name={cat.icon_name} className="h-5 w-5" />
+                      <CategoryIcon name={cat.icon_name} />
                     </span>
                     <span className="text-xs font-semibold text-[#111111] md:text-sm">
                       {shortCategoryLabel(cat.slug, cat.name_fr)}
@@ -296,13 +306,13 @@ export default async function HomePage() {
 
         {/* Main Dark Charcoal Bento Section (Derniers ajouts + Steel Blue Activity) */}
         <section className="grid grid-cols-1 gap-6 rounded-[32px] bg-deep-charcoal p-4 text-white md:p-7 lg:grid-cols-12">
-          {/* Left: 15 latest published listings */}
+          {/* Left: Latest published listings */}
           <div className="flex flex-col gap-4 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-2xl font-semibold tracking-[-0.02em] text-white">
                 Derniers ajouts &amp; Besoins du jour
               </h2>
-              <span className="rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
+              <span className="rounded-full bg-sun-gold px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
                 En direct
               </span>
             </div>
@@ -319,9 +329,9 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/publier"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-5 text-base font-semibold text-charcoal-deep"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-5 text-base font-semibold text-charcoal-deep"
                 >
-                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  <MaterialIcon name="add" className="text-[20px]" />
                   <span>Publier une fiche gratuite</span>
                 </Link>
               </div>
@@ -347,15 +357,18 @@ export default async function HomePage() {
                               {listing.title}
                             </p>
                             {isActivelyFeatured(listing) ? (
-                              <span className="shrink-0 rounded-full bg-electric-lime px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
+                              <span className="shrink-0 rounded-full bg-sun-gold px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
                                 Sponsorisé
                               </span>
                             ) : null}
                             {listing.is_verified ? (
-                              <BadgeCheck
-                                className="h-4 w-4 shrink-0 text-electric-lime"
-                                aria-label="Vérifié"
-                              />
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-comoros-green px-2 py-0.5 text-[11px] font-semibold text-white">
+                                <MaterialIcon
+                                  name="verified"
+                                  className="text-[13px]"
+                                />
+                                <span className="sr-only">Vérifié</span>
+                              </span>
                             ) : null}
                           </div>
                           <p className="truncate text-sm text-dark-surface-variant-text">
@@ -374,8 +387,8 @@ export default async function HomePage() {
                             className={cn(
                               "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold sm:flex-none",
                               isFirst
-                                ? "bg-electric-lime text-charcoal-deep"
-                                : "bg-white text-charcoal-deep hover:bg-soft-lime",
+                                ? "bg-sun-gold text-charcoal-deep"
+                                : "bg-white text-charcoal-deep hover:bg-sun-gold-soft",
                             )}
                           />
                         ) : (
@@ -383,7 +396,7 @@ export default async function HomePage() {
                             listingId={listing.id}
                             channel="phone"
                             label="Appeler"
-                            className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-charcoal-deep hover:bg-soft-lime sm:flex-none"
+                            className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-charcoal-deep hover:bg-sun-gold-soft sm:flex-none"
                           />
                         )}
                       </div>
@@ -394,7 +407,7 @@ export default async function HomePage() {
                 <div className="pt-1">
                   <Link
                     href="/explorer"
-                    className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:border-electric-lime hover:text-electric-lime"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:border-sun-gold hover:text-sun-gold"
                   >
                     Voir tout l&apos;annuaire
                   </Link>
@@ -403,9 +416,9 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* Right: Muted Steel Blue Inset Activity Card */}
+          {/* Right: Muted Steel Blue (#6B8499) Inset Activity Card */}
           <div className="flex flex-col gap-4 rounded-[24px] bg-steel-blue p-5 text-[#111111] lg:col-span-5 lg:p-6">
-            <h3 className="text-xl font-semibold tracking-[-0.01em] md:text-2xl">
+            <h3 className="text-xl font-semibold tracking-[-0.01em] text-[#111111] md:text-2xl">
               Activité &amp; Entraide
             </h3>
 
@@ -415,22 +428,28 @@ export default async function HomePage() {
                   <li key={item.id}>
                     <Link
                       href={`/fiche/${item.slug}`}
-                      className="flex items-start gap-3 rounded-2xl p-1.5 transition-colors hover:bg-white/15"
+                      className="flex min-h-12 items-start gap-3 rounded-2xl p-1.5 transition-colors hover:bg-white/15"
                     >
                       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#111111] text-[#111111]">
                         {item.listing_type === "entraide" ? (
-                          <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                          <MaterialIcon
+                            name="volunteer_activism"
+                            className="text-[18px]"
+                          />
                         ) : item.is_verified ? (
-                          <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                          <MaterialIcon name="verified" className="text-[18px]" />
                         ) : (
-                          <Car className="h-4 w-4" aria-hidden="true" />
+                          <MaterialIcon
+                            name="directions_car"
+                            className="text-[18px]"
+                          />
                         )}
                       </span>
                       <div className="min-w-0">
                         <p className="text-base font-medium leading-snug text-[#111111]">
                           {item.title}
                         </p>
-                        <p className="text-sm font-medium text-[#1c2733]">
+                        <p className="text-sm font-medium text-[#111111]/80">
                           {item.location.city} ·{" "}
                           {item.is_verified
                             ? "Vérifié"
@@ -447,17 +466,21 @@ export default async function HomePage() {
               <ul className="flex flex-col gap-3.5">
                 <li className="flex items-start gap-3">
                   <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#111111]">
-                    <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                    <MaterialIcon name="verified" className="text-[18px]" />
                   </span>
-                  <p className="text-base font-medium leading-snug">
-                    Les pros vérifiés de Ngazidja, Ndzuwani et Mwali apparaissent ici.
+                  <p className="text-base font-medium leading-snug text-[#111111]">
+                    Les pros vérifiés de Ngazidja, Ndzuwani et Mwali apparaissent
+                    ici.
                   </p>
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#111111]">
-                    <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                    <MaterialIcon
+                      name="directions_car"
+                      className="text-[18px]"
+                    />
                   </span>
-                  <p className="text-base font-medium leading-snug">
+                  <p className="text-base font-medium leading-snug text-[#111111]">
                     Partagez vos coups de main, trajets et colis diaspora.
                   </p>
                 </li>
@@ -469,11 +492,12 @@ export default async function HomePage() {
         {/* Accessibility Help Strip (Stitch signature) */}
         <section className="flex flex-col items-start justify-between gap-3 rounded-[28px] border border-outline-variant bg-white px-5 py-3.5 sm:flex-row sm:items-center sm:rounded-full">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep">
-              <Mic className="h-5 w-5" aria-hidden="true" />
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-gold text-charcoal-deep">
+              <MaterialIcon name="mic" className="text-[20px]" />
             </span>
             <p className="text-base font-medium text-[#111111]">
-              Besoin d&apos;aide pour publier ? Envoyez un vocal WhatsApp à Pajkom
+              Besoin d&apos;aide pour publier ? Envoyez un vocal WhatsApp à
+              Pajkom
             </p>
           </div>
 
@@ -488,7 +512,7 @@ export default async function HomePage() {
               href="/publier"
               className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
             >
-              <Plus className="h-4 w-4 text-electric-lime" aria-hidden="true" />
+              <MaterialIcon name="add" className="text-[18px] text-sun-gold" />
               <span>Publier en 3 étapes</span>
             </Link>
           )}

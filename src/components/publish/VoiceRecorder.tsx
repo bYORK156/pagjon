@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, Mic, Square, Trash2 } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 const MAX_RECORD_SECONDS = 30;
 
@@ -89,7 +89,8 @@ export function VoiceRecorder({
       };
 
       recorder.onstop = () => {
-        const mimeType = (recorder.mimeType || "audio/webm").split(";")[0] || "audio/webm";
+        const mimeType =
+          (recorder.mimeType || "audio/webm").split(";")[0] || "audio/webm";
         const ext = mimeType.includes("mp4")
           ? "mp4"
           : mimeType.includes("ogg")
@@ -148,13 +149,17 @@ export function VoiceRecorder({
                   ? "Arrêter l'enregistrement"
                   : "Réenregistrer le message vocal"
               }
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep transition-transform hover:scale-105"
+              className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 ${
+                isRecording
+                  ? "animate-pulse bg-flag-red text-white"
+                  : "bg-sun-gold text-charcoal-deep"
+              }`}
             >
-              {isRecording ? (
-                <Square className="h-5 w-5 fill-current" aria-hidden="true" />
-              ) : (
-                <Mic className="h-5 w-5" aria-hidden="true" />
-              )}
+              <MaterialIcon
+                name={isRecording ? "stop" : "mic"}
+                filled={isRecording}
+                className="text-[22px]"
+              />
             </button>
 
             <span className="truncate text-sm font-medium tabular-nums">
@@ -173,14 +178,14 @@ export function VoiceRecorder({
               type="button"
               onClick={clearRecording}
               aria-label="Supprimer le nouveau vocal"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-charcoal-surface text-dark-surface-variant-text hover:text-white"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-charcoal-surface text-dark-surface-variant-text hover:text-white"
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <MaterialIcon name="delete" className="text-[20px]" />
             </button>
           ) : (
-            <AudioLines
-              className="h-5 w-5 shrink-0 text-electric-lime"
-              aria-hidden="true"
+            <MaterialIcon
+              name="graphic_eq"
+              className="text-[22px] text-sun-gold"
             />
           )}
         </div>
@@ -190,7 +195,7 @@ export function VoiceRecorder({
         ) : null}
 
         {error ? (
-          <p className="text-sm font-medium text-error-red">{error}</p>
+          <p className="text-sm font-medium text-flag-red">{error}</p>
         ) : null}
       </div>
     );
@@ -209,19 +214,19 @@ export function VoiceRecorder({
         }
         className={`inline-flex h-20 w-20 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
           isRecording
-            ? "animate-pulse bg-warning text-charcoal-deep"
-            : "bg-electric-lime text-charcoal-deep"
+            ? "animate-pulse bg-flag-red text-white"
+            : "bg-sun-gold text-charcoal-deep"
         }`}
       >
-        {isRecording ? (
-          <Square className="h-8 w-8 fill-current" aria-hidden="true" />
-        ) : (
-          <Mic className="h-9 w-9" aria-hidden="true" />
-        )}
+        <MaterialIcon
+          name={isRecording ? "stop" : "mic"}
+          filled={isRecording}
+          className="text-[36px]"
+        />
       </button>
 
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold tracking-[-0.01em] text-white">
+        <h2 className="text-xl font-semibold tracking-[-0.01em] text-white tabular-nums">
           {isRecording
             ? `Parlez maintenant (${seconds}s / ${MAX_RECORD_SECONDS}s)`
             : "Parlez 30 sec pour vous présenter"}
@@ -239,9 +244,9 @@ export function VoiceRecorder({
           <button
             type="button"
             onClick={clearRecording}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-medium text-white hover:text-electric-lime"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-medium text-white hover:text-sun-gold"
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <MaterialIcon name="delete" className="text-[18px]" />
             <span>Effacer et réenregistrer</span>
           </button>
         </div>

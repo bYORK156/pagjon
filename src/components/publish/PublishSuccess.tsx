@@ -2,15 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Bookmark,
-  Check,
-  Clock,
-  Copy,
-  KeyRound,
-  Share2,
-} from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { PajkomAppIcon, PajkomLogo } from "@/components/ui/PajkomLogo";
 import type { PublishedListingSummary } from "@/lib/actions/listings";
 import { buildWhatsAppUrl, displayPhoneNumber } from "@/lib/utils";
 
@@ -51,23 +44,22 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
   const isPendingReview = listing.status === "pending";
 
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       {/* Header matching Stitch ConfirmationPublicationDesktop */}
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link href="/" className="inline-flex shrink-0 items-center gap-2">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-electric-lime text-xl font-bold tracking-tight text-charcoal-deep">
-            P
-          </span>
-          <span className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
-            Pajkom
-          </span>
+        <Link
+          href="/"
+          aria-label="Pajkom — Retour à l'accueil"
+          className="inline-flex min-h-12 shrink-0 items-center"
+        >
+          <PajkomLogo />
         </Link>
 
         <Link
           href="/explorer"
-          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime md:px-5"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft md:px-5"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <MaterialIcon name="arrow_back" className="text-[18px]" />
           <span className="hidden sm:inline">Retour à l&apos;annuaire</span>
           <span className="sm:hidden">Annuaire</span>
         </Link>
@@ -80,12 +72,17 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
       >
         {/* Left 7 cols: Confirmation Bento Card */}
         <section className="flex flex-col items-center gap-5 rounded-[32px] border border-outline-variant bg-white p-6 text-center md:p-8 lg:col-span-7">
-          <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep">
-            {isPendingReview ? (
-              <Clock className="h-8 w-8" aria-hidden="true" />
-            ) : (
-              <Check className="h-9 w-9" aria-hidden="true" />
-            )}
+          <span
+            className={`inline-flex h-16 w-16 items-center justify-center rounded-full ${
+              isPendingReview
+                ? "bg-sun-gold text-charcoal-deep"
+                : "bg-comoros-green text-white"
+            }`}
+          >
+            <MaterialIcon
+              name={isPendingReview ? "schedule" : "check"}
+              className="text-[32px]"
+            />
           </span>
 
           <div className="flex flex-col gap-1.5">
@@ -107,8 +104,8 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
             ) : null}
           </div>
 
-          {/* Preview Mini-Card (Soft Lime) */}
-          <div className="flex w-full items-center gap-4 rounded-[24px] bg-soft-lime p-4 text-left">
+          {/* Preview Mini-Card (Sun Gold Soft #FFF0C9) */}
+          <div className="flex w-full items-center gap-4 rounded-[24px] bg-sun-gold-soft p-4 text-left">
             {listing.imageUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -119,14 +116,12 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
                 className="h-20 w-20 shrink-0 rounded-2xl object-cover"
               />
             ) : (
-              <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-2xl font-bold text-electric-lime">
-                P
-              </span>
+              <PajkomAppIcon size={64} className="h-16 w-16 rounded-2xl" />
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-[#111111]">
-                  {listing.city} · {listing.islandLabel}
+                <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                  {listing.islandLabel} · {listing.city}
                 </span>
                 {isPendingReview ? (
                   <span className="inline-flex rounded-full bg-warning px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
@@ -148,9 +143,9 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
             {isPendingReview ? (
               <Link
                 href={managePath}
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-electric-lime px-6 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01]"
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-sun-gold px-6 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01]"
               >
-                <KeyRound className="h-5 w-5" aria-hidden="true" />
+                <MaterialIcon name="key" className="text-[20px]" />
                 <span>Gérer ma fiche</span>
               </Link>
             ) : (
@@ -158,16 +153,19 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
                 href={whatsappShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-electric-lime px-6 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01]"
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-sun-gold px-6 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01]"
               >
-                <Share2 className="h-5 w-5 text-whatsapp" aria-hidden="true" />
+                <MaterialIcon
+                  name="share"
+                  className="text-[20px] text-whatsapp"
+                />
                 <span>Partager ma fiche sur WhatsApp</span>
               </a>
             )}
 
             <Link
               href={isPendingReview ? "/explorer" : `/fiche/${listing.slug}`}
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-outline-variant bg-ice-blue px-6 text-sm font-semibold text-[#111111] transition-colors hover:bg-sky-wash"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-outline-variant bg-surface-canvas px-6 text-sm font-semibold text-[#111111] transition-colors hover:bg-surface-variant"
             >
               {isPendingReview ? "Explorer l'annuaire" : "Voir ma fiche"}
             </Link>
@@ -178,7 +176,7 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
         <aside className="flex flex-col gap-4 lg:col-span-5">
           <section className="flex flex-col gap-4 rounded-[32px] bg-deep-charcoal p-6 text-white md:p-7">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-electric-lime" aria-hidden="true" />
+              <MaterialIcon name="key" className="text-[22px] text-sun-gold" />
               <h2 className="text-xl font-semibold text-white">
                 Lien de gestion personnel
               </h2>
@@ -196,16 +194,16 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
               <button
                 type="button"
                 onClick={handleCopyManageLink}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-electric-lime px-4 text-sm font-semibold text-charcoal-deep"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sun-gold px-4 text-sm font-semibold text-charcoal-deep"
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <MaterialIcon name="check" className="text-[18px]" />
                     <span>Copié !</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
+                    <MaterialIcon name="content_copy" className="text-[18px]" />
                     <span>Copier</span>
                   </>
                 )}
@@ -214,15 +212,15 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
 
             <Link
               href={managePath}
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 text-sm font-semibold text-white transition-colors hover:border-electric-lime hover:text-electric-lime"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 text-sm font-semibold text-white transition-colors hover:border-sun-gold hover:text-sun-gold"
             >
               Ouvrir la page de gestion
             </Link>
           </section>
 
           <div className="flex items-start gap-3 rounded-[28px] border border-outline-variant bg-white p-5">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-wash text-[#111111]">
-              <Bookmark className="h-5 w-5" aria-hidden="true" />
+            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flag-blue text-flag-blue-ink">
+              <MaterialIcon name="bookmark" className="text-[22px]" />
             </span>
             <div className="flex flex-col gap-2">
               <p className="text-base font-semibold text-[#111111]">
@@ -236,8 +234,9 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
                 href={saveSelfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-whatsapp underline underline-offset-4"
+                className="inline-flex min-h-12 w-fit items-center gap-1.5 text-sm font-semibold text-whatsapp underline underline-offset-4"
               >
+                <MaterialIcon name="chat" className="text-[18px]" />
                 <span>M&apos;envoyer le lien sur WhatsApp</span>
               </a>
             </div>

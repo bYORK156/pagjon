@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { BadgeCheck, Plus, SearchX } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import { ExplorerFilters } from "@/components/explorer/ExplorerFilters";
 import { RevealContactButton } from "@/components/listing/RevealContactActions";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, type NavTab } from "@/components/layout/SiteHeader";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { ISLANDS } from "@/lib/constants";
 import { getActiveBanner } from "@/lib/queries/banners";
 import { searchListings } from "@/lib/queries/listings";
@@ -105,7 +105,7 @@ export default async function ExplorerPage({
                   : "Exploration & Résultats";
 
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       <SiteHeader activeTab={activeTab} />
 
       <main
@@ -120,7 +120,8 @@ export default async function ExplorerPage({
               {heading}
             </h1>
             <p className="mt-1 text-base text-surface-variant-text">
-              Comparez les professionnels vérifiés et annonces récentes aux Comores.
+              Comparez les professionnels vérifiés et annonces récentes aux
+              Comores.
             </p>
           </div>
           <span className="text-sm font-medium text-surface-variant-text tabular-nums">
@@ -147,13 +148,13 @@ export default async function ExplorerPage({
         {/* Error State */}
         {error ? (
           <section className="rounded-[28px] border border-outline-variant bg-white p-8 text-center">
-            <p className="text-base font-medium text-error-red">{error}</p>
+            <p className="text-base font-medium text-flag-red">{error}</p>
           </section>
         ) : listings.length === 0 ? (
           /* Empty State (Stitch parity) */
           <section className="flex flex-col items-center gap-4 rounded-[32px] border border-outline-variant bg-white p-8 text-center md:p-12">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-ice-blue text-[#111111]">
-              <SearchX className="h-8 w-8" aria-hidden="true" />
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-surface-canvas text-[#111111]">
+              <MaterialIcon name="search_off" className="text-[32px]" />
             </span>
             <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
               Aucun résultat trouvé pour cette recherche
@@ -165,21 +166,21 @@ export default async function ExplorerPage({
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/publier"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-6 text-base font-semibold text-charcoal-deep"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-6 text-base font-semibold text-charcoal-deep"
               >
-                <Plus className="h-5 w-5" aria-hidden="true" />
+                <MaterialIcon name="add" className="text-[20px]" />
                 <span>Publier une fiche gratuite</span>
               </Link>
               <Link
                 href="/explorer"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-base font-medium text-[#111111] hover:bg-ice-blue"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-base font-medium text-[#111111] hover:bg-surface-canvas"
               >
                 Réinitialiser les filtres
               </Link>
             </div>
           </section>
         ) : (
-          /* Unified Single-DOM Responsive List (Cards on mobile, 12-col table rows on desktop — ~50% lighter SSR HTML for 3G) */
+          /* Unified Single-DOM Responsive List (Cards on mobile, 12-col table rows on desktop) */
           <section
             aria-label="Liste des résultats"
             className="overflow-hidden rounded-[28px] border border-outline-variant bg-white"
@@ -187,7 +188,7 @@ export default async function ExplorerPage({
             {/* Desktop Column Header */}
             <div
               aria-hidden="true"
-              className="hidden grid-cols-12 items-center gap-4 border-b border-outline-variant bg-ice-blue px-6 py-4 text-sm font-medium text-surface-variant-text lg:grid"
+              className="hidden grid-cols-12 items-center gap-4 border-b border-outline-variant bg-surface-canvas px-6 py-4 text-sm font-medium text-surface-variant-text lg:grid"
             >
               <div className="col-span-4">Professionnel / Annonce</div>
               <div className="col-span-1">Île</div>
@@ -210,8 +211,8 @@ export default async function ExplorerPage({
                     className={cn(
                       "flex flex-col gap-3.5 p-4 transition-colors duration-150 lg:grid lg:grid-cols-12 lg:items-center lg:gap-4 lg:px-6 lg:py-4",
                       isSponsored || listing.is_verified
-                        ? "bg-soft-lime lg:hover:bg-[#ecff8a]"
-                        : "bg-white lg:hover:bg-ice-blue/50",
+                        ? "bg-sun-gold-soft lg:hover:bg-[#FFE6A3]"
+                        : "bg-white lg:hover:bg-surface-canvas/60",
                     )}
                   >
                     {/* Identity & Thumbnail */}
@@ -220,7 +221,7 @@ export default async function ExplorerPage({
                       className="flex items-start gap-3.5 lg:col-span-4 lg:items-center"
                     >
                       {firstImage ? (
-                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-ice-blue lg:h-14 lg:w-14">
+                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-surface-canvas lg:h-14 lg:w-14">
                           <Image
                             src={firstImage}
                             alt={listing.title}
@@ -230,10 +231,10 @@ export default async function ExplorerPage({
                           />
                         </div>
                       ) : (
-                        <span className="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-electric-lime lg:h-14 lg:w-14">
+                        <span className="inline-flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-sun-gold lg:h-14 lg:w-14">
                           <CategoryIcon
                             name={listing.category.icon_name}
-                            className="h-8 w-8 lg:h-6 lg:w-6"
+                            className="text-[28px] lg:text-[22px]"
                           />
                         </span>
                       )}
@@ -243,27 +244,20 @@ export default async function ExplorerPage({
                         <div className="flex flex-wrap items-center justify-between gap-1.5 lg:hidden">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {isSponsored ? (
-                              <span className="inline-flex items-center rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-electric-lime">
+                              <span className="inline-flex items-center rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-sun-gold">
                                 Sponsorisé
                               </span>
                             ) : null}
                             {listing.is_verified ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
-                                <BadgeCheck
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
+                              <span className="inline-flex items-center gap-1 rounded-full bg-comoros-green px-2.5 py-0.5 text-xs font-semibold text-white">
+                                <MaterialIcon
+                                  name="verified"
+                                  className="text-[14px]"
                                 />
                                 PRO VÉRIFIÉ
                               </span>
                             ) : null}
-                            <span
-                              className={cn(
-                                "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                                isSponsored || listing.is_verified
-                                  ? "bg-white text-[#111111]"
-                                  : "bg-sky-wash text-[#111111]",
-                              )}
-                            >
+                            <span className="rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
                               {islandShort}
                             </span>
                           </div>
@@ -288,16 +282,9 @@ export default async function ExplorerPage({
                       </div>
                     </Link>
 
-                    {/* Desktop Island Column */}
+                    {/* Desktop Island Column (Bleu Drapeau) */}
                     <div className="hidden lg:col-span-1 lg:block">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-3 py-1 text-xs font-medium",
-                          listing.is_verified
-                            ? "bg-white text-[#111111]"
-                            : "bg-sky-wash text-[#111111]",
-                        )}
-                      >
+                      <span className="inline-flex rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
                         {islandShort}
                       </span>
                     </div>
@@ -318,13 +305,13 @@ export default async function ExplorerPage({
                     {/* Desktop Price / Sponsored / Verified Status Column */}
                     <div className="hidden lg:col-span-2 lg:flex lg:flex-wrap lg:items-center lg:gap-1.5">
                       {isSponsored ? (
-                        <span className="inline-flex items-center rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-electric-lime">
+                        <span className="inline-flex items-center rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-sun-gold">
                           Sponsorisé
                         </span>
                       ) : null}
                       {listing.is_verified ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
-                          <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-comoros-green px-3 py-1 text-xs font-semibold text-white">
+                          <MaterialIcon name="verified" className="text-[14px]" />
                           PRO VÉRIFIÉ
                         </span>
                       ) : listing.price_kmf !== null ? (
@@ -359,7 +346,7 @@ export default async function ExplorerPage({
                         listingId={listing.id}
                         channel="phone"
                         label="Appeler"
-                        className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-ice-blue lg:w-auto"
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-surface-canvas lg:w-auto"
                       />
                     </div>
                   </article>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, Pause, Play } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 interface AudioPlayerProps {
   src: string;
@@ -98,13 +98,13 @@ export function AudioPlayer({
             type="button"
             onClick={togglePlayback}
             aria-label={isPlaying ? "Mettre en pause" : title}
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep transition-transform duration-150 hover:scale-105 active:scale-95"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sun-gold text-charcoal-deep transition-transform duration-150 hover:scale-105 active:scale-95"
           >
-            {isPlaying ? (
-              <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
-            ) : (
-              <Play className="h-6 w-6 translate-x-0.5 fill-current" aria-hidden="true" />
-            )}
+            <MaterialIcon
+              name={isPlaying ? "pause" : "play_arrow"}
+              filled
+              className="text-[26px]"
+            />
           </button>
 
           <div className="min-w-0">
@@ -119,9 +119,9 @@ export function AudioPlayer({
           </div>
         </div>
 
-        <AudioLines
-          className="h-6 w-6 shrink-0 text-electric-lime"
-          aria-hidden="true"
+        <MaterialIcon
+          name="graphic_eq"
+          className="text-[24px] text-sun-gold"
         />
       </div>
 
@@ -135,7 +135,7 @@ export function AudioPlayer({
         className="h-2 w-full cursor-pointer overflow-hidden rounded-full bg-charcoal-surface"
       >
         <div
-          className="h-full rounded-full bg-electric-lime transition-all duration-150"
+          className="h-full rounded-full bg-sun-gold transition-all duration-150"
           style={{ width: `${progress}%` }}
         />
       </div>

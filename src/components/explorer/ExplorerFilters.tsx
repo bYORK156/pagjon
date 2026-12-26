@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, Building2, MapPin, Search, Tag, X } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { ISLANDS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type {
@@ -102,9 +102,9 @@ export function ExplorerFilters({
         className="flex flex-col gap-2 rounded-[28px] border border-outline-variant bg-white p-2 sm:flex-row sm:items-center sm:rounded-full"
       >
         <div className="flex min-h-12 flex-1 items-center gap-2.5 px-3">
-          <Search
-            className="h-5 w-5 shrink-0 text-surface-variant-text"
-            aria-hidden="true"
+          <MaterialIcon
+            name="search"
+            className="text-[22px] text-surface-variant-text"
           />
           <input
             type="search"
@@ -122,9 +122,9 @@ export function ExplorerFilters({
                 pushParams({ q: "" });
               }}
               aria-label="Effacer la recherche"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ice-blue text-charcoal-deep"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-charcoal-deep hover:bg-surface-variant"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <MaterialIcon name="close" className="text-[18px]" />
             </button>
           ) : null}
         </div>
@@ -136,7 +136,7 @@ export function ExplorerFilters({
         </button>
       </form>
 
-      {/* Filter Pills Row (Stitch signature) */}
+      {/* Filter Pills Row (Néo-Pajkom Comores) */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -148,7 +148,7 @@ export function ExplorerFilters({
             "inline-flex min-h-12 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
             isAllSelected
               ? "bg-deep-charcoal font-semibold text-white"
-              : "border border-outline-variant bg-white text-[#111111] hover:bg-soft-lime",
+              : "border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft",
           )}
         >
           Tout
@@ -160,11 +160,11 @@ export function ExplorerFilters({
           className={cn(
             "inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors duration-150",
             initialVerified
-              ? "bg-electric-lime font-semibold text-charcoal-deep"
-              : "border border-outline-variant bg-white text-[#111111] hover:bg-soft-lime",
+              ? "bg-comoros-green font-semibold text-white"
+              : "border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft",
           )}
         >
-          <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+          <MaterialIcon name="verified" className="text-[18px]" />
           <span>Pros vérifiés</span>
         </button>
 
@@ -176,8 +176,8 @@ export function ExplorerFilters({
           className={cn(
             "inline-flex min-h-12 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
             initialType === "pro"
-              ? "bg-electric-lime font-semibold text-charcoal-deep"
-              : "border border-outline-variant bg-white text-[#111111] hover:bg-soft-lime",
+              ? "bg-sun-gold font-semibold text-charcoal-deep"
+              : "border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft",
           )}
         >
           Pros
@@ -191,8 +191,8 @@ export function ExplorerFilters({
           className={cn(
             "inline-flex min-h-12 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
             initialType === "annonce"
-              ? "bg-electric-lime font-semibold text-charcoal-deep"
-              : "border border-outline-variant bg-white text-[#111111] hover:bg-soft-lime",
+              ? "bg-sun-gold font-semibold text-charcoal-deep"
+              : "border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft",
           )}
         >
           Annonces
@@ -206,8 +206,8 @@ export function ExplorerFilters({
           className={cn(
             "inline-flex min-h-12 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150",
             initialType === "entraide"
-              ? "bg-electric-lime font-semibold text-charcoal-deep"
-              : "border border-outline-variant bg-white text-[#111111] hover:bg-soft-lime",
+              ? "bg-sun-gold font-semibold text-charcoal-deep"
+              : "border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft",
           )}
         >
           Entraide
@@ -215,9 +215,9 @@ export function ExplorerFilters({
 
         {/* Island Select Pill */}
         <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
-          <MapPin
-            className="h-4 w-4 shrink-0 text-surface-variant-text"
-            aria-hidden="true"
+          <MaterialIcon
+            name="location_on"
+            className="text-[18px] text-surface-variant-text"
           />
           <span className="sr-only">Filtrer par île</span>
           <select
@@ -238,9 +238,9 @@ export function ExplorerFilters({
 
         {/* City Select Pill */}
         <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
-          <Building2
-            className="h-4 w-4 shrink-0 text-surface-variant-text"
-            aria-hidden="true"
+          <MaterialIcon
+            name="location_city"
+            className="text-[18px] text-surface-variant-text"
           />
           <span className="sr-only">Filtrer par ville</span>
           <select
@@ -268,9 +268,9 @@ export function ExplorerFilters({
 
         {/* Category Select Pill */}
         <label className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111]">
-          <Tag
-            className="h-4 w-4 shrink-0 text-surface-variant-text"
-            aria-hidden="true"
+          <MaterialIcon
+            name="category"
+            className="text-[18px] text-surface-variant-text"
           />
           <span className="sr-only">Filtrer par catégorie</span>
           <select

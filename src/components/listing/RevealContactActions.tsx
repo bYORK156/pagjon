@@ -7,7 +7,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { Check, Copy, Eye, Loader2, MessageCircle, Phone } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import {
   revealListingContactAction,
   revealSupportWhatsAppAction,
@@ -113,7 +113,7 @@ export function RevealContactButton({
         className={cn(className, "tabular-nums")}
         title={`Appeler ${contact.phoneDisplay}`}
       >
-        <Phone className={cn("h-4 w-4 shrink-0", iconClassName)} aria-hidden="true" />
+        <MaterialIcon name="call" className={cn("text-[18px]", iconClassName)} />
         <span>{contact.phoneDisplay}</span>
       </a>
     );
@@ -131,16 +131,19 @@ export function RevealContactButton({
         className={cn(className, "disabled:opacity-70")}
       >
         {isPending ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+          <MaterialIcon
+            name="progress_activity"
+            className="animate-spin text-[18px]"
+          />
         ) : channel === "whatsapp" ? (
-          <MessageCircle
-            className={cn("h-4 w-4 shrink-0 text-whatsapp", iconClassName)}
-            aria-hidden="true"
+          <MaterialIcon
+            name="chat"
+            className={cn("text-[18px] text-whatsapp", iconClassName)}
           />
         ) : (
-          <Phone
-            className={cn("h-4 w-4 shrink-0", iconClassName)}
-            aria-hidden="true"
+          <MaterialIcon
+            name="call"
+            className={cn("text-[18px]", iconClassName)}
           />
         )}
         <span>{label ?? defaultLabel}</span>
@@ -148,7 +151,7 @@ export function RevealContactButton({
       {error ? (
         <span
           role="alert"
-          className="mt-1 text-center text-[11px] font-medium text-error-red"
+          className="mt-1 text-center text-[11px] font-medium text-flag-red"
         >
           {error}
         </span>
@@ -257,10 +260,10 @@ export function ListingPhoneRevealBadge() {
 
   if (contact) {
     return (
-      <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-soft-lime py-0.5 pr-1 pl-3.5 text-xs font-semibold text-charcoal-deep tabular-nums">
+      <span className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sun-gold-soft py-0.5 pr-1 pl-4 text-xs font-semibold text-charcoal-deep tabular-nums">
         <a
           href={contact.telUrl}
-          className="inline-flex min-h-11 items-center hover:underline"
+          className="inline-flex min-h-12 items-center hover:underline"
         >
           {contact.phoneDisplay}
         </a>
@@ -268,12 +271,12 @@ export function ListingPhoneRevealBadge() {
           type="button"
           onClick={handleCopy}
           aria-label="Copier le numéro"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-charcoal-deep hover:bg-ice-blue"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-charcoal-deep hover:bg-surface-canvas"
         >
           {copied ? (
-            <Check className="h-4 w-4 text-whatsapp" aria-hidden="true" />
+            <MaterialIcon name="check" className="text-[18px] text-whatsapp" />
           ) : (
-            <Copy className="h-4 w-4" aria-hidden="true" />
+            <MaterialIcon name="content_copy" className="text-[18px]" />
           )}
         </button>
       </span>
@@ -285,12 +288,15 @@ export function ListingPhoneRevealBadge() {
       type="button"
       disabled={isPending}
       onClick={() => triggerReveal("reveal")}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ice-blue px-4 text-xs font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-70"
+      className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-surface-canvas px-4 text-xs font-semibold text-[#111111] transition-colors hover:bg-sun-gold-soft disabled:opacity-70"
     >
       {isPending ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        <MaterialIcon
+          name="progress_activity"
+          className="animate-spin text-[16px]"
+        />
       ) : (
-        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        <MaterialIcon name="visibility" className="text-[16px]" />
       )}
       <span>Voir le numéro</span>
     </button>
@@ -322,17 +328,20 @@ export function ListingContactButtons({
             disabled={isPending}
             onClick={() => triggerReveal("whatsapp")}
             className={cn(
-              "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep disabled:opacity-70",
+              "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-4 text-base font-semibold text-charcoal-deep disabled:opacity-70",
               variant === "desktop" &&
                 "transition-transform duration-150 hover:scale-[1.02]",
             )}
           >
             {isPending ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <MaterialIcon
+                name="progress_activity"
+                className="animate-spin text-[20px]"
+              />
             ) : (
-              <MessageCircle
-                className="h-5 w-5 text-whatsapp"
-                aria-hidden="true"
+              <MaterialIcon
+                name="chat"
+                className="text-[20px] text-whatsapp"
               />
             )}
             <span>WhatsApp</span>
@@ -347,7 +356,7 @@ export function ListingContactButtons({
               !hasWhatsApp && "col-span-2",
             )}
           >
-            <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <MaterialIcon name="call" className="text-[20px]" />
             <span className="truncate">{contact.phoneDisplay}</span>
           </a>
         ) : (
@@ -361,9 +370,12 @@ export function ListingContactButtons({
             )}
           >
             {isPending ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <MaterialIcon
+                name="progress_activity"
+                className="animate-spin text-[20px]"
+              />
             ) : (
-              <Phone className="h-5 w-5" aria-hidden="true" />
+              <MaterialIcon name="call" className="text-[20px]" />
             )}
             <span>{variant === "desktop" ? "Voir le numéro" : "Appeler"}</span>
           </button>
@@ -371,7 +383,7 @@ export function ListingContactButtons({
       </div>
 
       {error ? (
-        <p role="alert" className="text-center text-xs font-medium text-error-red">
+        <p role="alert" className="text-center text-xs font-medium text-flag-red">
           {error}
         </p>
       ) : null}
@@ -422,17 +434,20 @@ export function SupportWhatsAppButton({
         className={cn(className, "disabled:opacity-70")}
       >
         {isPending ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+          <MaterialIcon
+            name="progress_activity"
+            className="animate-spin text-[18px]"
+          />
         ) : (
-          <MessageCircle
-            className="h-4 w-4 shrink-0 text-whatsapp"
-            aria-hidden="true"
+          <MaterialIcon
+            name="chat"
+            className="text-[18px] text-whatsapp"
           />
         )}
         <span>{label}</span>
       </button>
       {error ? (
-        <span role="alert" className="mt-1 text-xs font-medium text-error-red">
+        <span role="alert" className="mt-1 text-xs font-medium text-flag-red">
           {error}
         </span>
       ) : null}

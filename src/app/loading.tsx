@@ -5,7 +5,7 @@ export default function HomeLoading() {
         <div className="flex items-center justify-between gap-4">
           <div className="h-10 w-32 rounded-full bg-white/80" />
           <div className="hidden h-12 w-80 rounded-full bg-deep-charcoal/20 md:block" />
-          <div className="h-12 w-28 rounded-full bg-electric-lime/70" />
+          <div className="h-12 w-28 rounded-full bg-sun-gold/70" />
         </div>
         <div className="h-24 rounded-[28px] bg-white/80" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

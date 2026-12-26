@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import { cn } from "@/lib/utils";
 
 export type NavTab = "explorer" | "pro" | "annonce" | "entraide";
@@ -22,16 +23,15 @@ const NAV_ITEMS: ReadonlyArray<{
 export function SiteHeader({ activeTab = "explorer" }: SiteHeaderProps) {
   return (
     <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2 md:gap-4 md:px-6 md:pt-6 md:pb-4">
-      <Link href="/" className="inline-flex shrink-0 items-center gap-2">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-electric-lime text-xl font-bold tracking-tight text-charcoal-deep">
-          P
-        </span>
-        <span className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
-          Pajkom
-        </span>
+      <Link
+        href="/"
+        aria-label="Pajkom — Retour à l'accueil"
+        className="inline-flex min-h-12 shrink-0 items-center"
+      >
+        <PajkomLogo />
       </Link>
 
-      {/* Floating Deep Charcoal Pill Navigation (Stitch signature) */}
+      {/* Floating Deep Charcoal Pill Navigation (Néo-Pajkom Comores) */}
       <nav
         aria-label="Navigation principale"
         className="order-3 w-full overflow-x-auto md:order-2 md:w-auto"
@@ -47,8 +47,8 @@ export function SiteHeader({ activeTab = "explorer" }: SiteHeaderProps) {
                 className={cn(
                   "inline-flex min-h-12 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors duration-150 md:px-5",
                   isActive
-                    ? "bg-electric-lime font-semibold text-charcoal-deep"
-                    : "text-white hover:text-electric-lime",
+                    ? "bg-sun-gold font-semibold text-charcoal-deep"
+                    : "text-white hover:text-sun-gold",
                 )}
               >
                 {item.label}
@@ -61,9 +61,9 @@ export function SiteHeader({ activeTab = "explorer" }: SiteHeaderProps) {
       {/* + Publier CTA */}
       <Link
         href="/publier"
-        className="order-2 inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] md:order-3 md:px-5"
+        className="order-2 inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sun-gold px-4 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] md:order-3 md:px-5"
       >
-        <Plus className="h-5 w-5" aria-hidden="true" />
+        <MaterialIcon name="add" className="text-[20px]" />
         <span>Publier</span>
       </Link>
     </header>

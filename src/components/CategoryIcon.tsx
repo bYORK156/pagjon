@@ -1,41 +1,29 @@
-import {
-  Bike,
-  Briefcase,
-  Car,
-  GraduationCap,
-  HeartHandshake,
-  Home,
-  Stethoscope,
-  Store,
-  Tag,
-  Users,
-  Utensils,
-  Wrench,
-  type LucideProps,
-} from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { cn } from "@/lib/utils";
 
-const ICON_MAP: Record<string, React.ComponentType<LucideProps>> = {
-  Wrench,
-  Stethoscope,
-  Car,
-  Store,
-  Utensils,
-  Briefcase,
-  GraduationCap,
-  Home,
-  Bike,
-  Tag,
-  Users,
-  HeartHandshake,
+const MATERIAL_ICON_MAP: Record<string, string> = {
+  Wrench: "construction",
+  Stethoscope: "medical_services",
+  Car: "local_taxi",
+  Store: "shopping_bag",
+  Utensils: "restaurant",
+  Briefcase: "work",
+  GraduationCap: "school",
+  Home: "home",
+  Bike: "two_wheeler",
+  Tag: "sell",
+  Users: "groups",
+  HeartHandshake: "volunteer_activism",
 };
 
-interface CategoryIconProps extends LucideProps {
+interface CategoryIconProps {
   name: string;
+  className?: string;
 }
 
-export function CategoryIcon({ name, ...props }: CategoryIconProps) {
-  const Icon = ICON_MAP[name] ?? Tag;
-  return <Icon aria-hidden="true" {...props} />;
+export function CategoryIcon({ name, className }: CategoryIconProps) {
+  const symbol = MATERIAL_ICON_MAP[name] ?? "sell";
+  return <MaterialIcon name={symbol} className={cn("text-[22px]", className)} />;
 }
 
 /**

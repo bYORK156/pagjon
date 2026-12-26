@@ -11,10 +11,16 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    theme_color: "#EEF4FF",
-    background_color: "#EEF4FF",
+    theme_color: "#EBFFE5",
+    background_color: "#EBFFE5",
     categories: ["business", "lifestyle", "utilities"],
     icons: [
+      {
+        src: "/icons/icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any",
+      },
       {
         src: "/icons/icon-192x192.png",
         sizes: "192x192",

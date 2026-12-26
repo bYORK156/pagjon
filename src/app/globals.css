@@ -1,22 +1,38 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Pajkom Stitch Design System Tokens (WCAG AA contrast calibrated) */
-  --color-electric-lime: #deff2e;
-  --color-soft-lime: #f2ffad;
+  /* Néo-Pajkom Comores Design System Tokens (WCAG AA sunlight contrast) */
+  /* Primary Accent (« Pages Jaunes × Or du drapeau ») */
+  --color-electric-lime: #ffd100;
+  --color-soft-lime: #fff0c9;
+  --color-sun-gold: #ffd100;
+  --color-sun-gold-soft: #fff0c9;
+
+  /* Surfaces (« Vert lumineux et rayonnant ») */
+  --color-ice-blue: #ebffe5;
+  --color-sky-wash: #d4facb;
+  --color-surface-canvas: #ebffe5;
+  --color-surface-variant: #d4facb;
+  --color-surface-variant-text: #214026;
+  --color-muted-gray: #4d6650;
+  --color-outline: #4d6650;
+  --color-outline-variant: #d2ebd0;
+
+  /* Deep Charcoal Bento & Floating Navigation */
   --color-deep-charcoal: #232323;
   --color-charcoal-deep: #1c1c1e;
   --color-charcoal-surface: #303030;
-  --color-steel-blue: #94b0c7;
-  --color-ice-blue: #eef4ff;
-  --color-sky-wash: #dceaff;
-  --color-whatsapp: #16a34a;
-  --color-warning: #f59e0b;
-  --color-muted-gray: #4b5563;
-  --color-surface-variant-text: #3a4858;
   --color-dark-surface-variant-text: #c4c4c4;
-  --color-outline-variant: #e2e8f0;
-  --color-error-red: #ba1a1a;
+
+  /* Comoros Flag Semantic Accents */
+  --color-comoros-green: #006d31;
+  --color-whatsapp: #00873e;
+  --color-flag-blue: #dce1ff;
+  --color-flag-blue-ink: #001551;
+  --color-flag-red: #c0001f;
+  --color-error-red: #c0001f;
+  --color-steel-blue: #6b8499;
+  --color-warning: #f59e0b;
 
   /* Typography */
   --font-sans: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
@@ -34,7 +50,7 @@
   }
 
   body {
-    background-color: #eef4ff;
+    background-color: #ebffe5;
     color: #111111;
     font-family: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
     line-height: 1.5;
@@ -50,10 +66,39 @@
   :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 3px solid #111111;
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px #deff2e;
+    box-shadow: 0 0 0 5px #ffd100;
   }
 }
 
 .hero-wash {
-  background: radial-gradient(circle at 22% 0%, #dceaff 0%, #eef4ff 62%);
+  background: radial-gradient(circle at 20% 0%, #d9f99d 0%, #d4facb 35%, #ebffe5 75%);
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 500,
+    "GRAD" 0,
+    "opsz" 24;
+  user-select: none;
+}
+
+.material-symbols-filled {
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 500,
+    "GRAD" 0,
+    "opsz" 24;
 }

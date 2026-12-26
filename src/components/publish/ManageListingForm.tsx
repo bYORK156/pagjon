@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { PajkomAppIcon, PajkomLogo } from "@/components/ui/PajkomLogo";
 import {
   deleteListingAction,
   renewListingExpirationAction,
@@ -152,28 +153,30 @@ export function ManageListingForm({
     status === "pending"
       ? { label: "En attente de validation", cls: "bg-warning text-charcoal-deep" }
       : status === "rejected"
-        ? { label: "Refusée", cls: "bg-error-red text-white" }
+        ? { label: "Refusée", cls: "bg-flag-red text-white" }
         : isArchived
-          ? { label: "Archivée", cls: "bg-sky-wash text-[#111111]" }
-          : { label: "En ligne", cls: "bg-electric-lime text-charcoal-deep" };
+          ? {
+              label: "Archivée",
+              cls: "bg-surface-variant text-surface-variant-text",
+            }
+          : { label: "En ligne", cls: "bg-comoros-green text-white" };
 
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       {/* Header matching Stitch GererFicheDesktop */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link href="/" className="inline-flex shrink-0 items-center gap-2">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-electric-lime text-xl font-bold tracking-tight text-charcoal-deep">
-            P
-          </span>
-          <span className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
-            Pajkom
-          </span>
+        <Link
+          href="/"
+          aria-label="Pajkom — Retour à l'accueil"
+          className="inline-flex min-h-12 shrink-0 items-center"
+        >
+          <PajkomLogo />
         </Link>
 
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              "rounded-full px-3.5 py-1.5 text-xs font-semibold",
+              "inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold",
               statusBadge.cls,
             )}
           >
@@ -183,9 +186,9 @@ export function ManageListingForm({
           {status === "published" ? (
             <Link
               href={`/fiche/${initial.slug}`}
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft"
             >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <MaterialIcon name="open_in_new" className="text-[18px]" />
               <span className="hidden sm:inline">Voir la fiche</span>
             </Link>
           ) : null}
@@ -207,8 +210,8 @@ export function ManageListingForm({
             className={cn(
               "rounded-2xl px-4 py-3 text-sm font-medium",
               feedback.type === "success"
-                ? "bg-soft-lime text-charcoal-deep"
-                : "border border-error-red/30 bg-white text-error-red",
+                ? "bg-sun-gold-soft text-charcoal-deep"
+                : "border border-flag-red/30 bg-white text-flag-red",
             )}
           >
             {feedback.text}
@@ -234,7 +237,7 @@ export function ManageListingForm({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
+                className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 
@@ -252,7 +255,7 @@ export function ManageListingForm({
                   required
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
 
@@ -270,7 +273,7 @@ export function ManageListingForm({
                   value={priceKmf}
                   onChange={(e) => setPriceKmf(e.target.value)}
                   placeholder="Optionnel"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
+                  className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
                 />
               </div>
             </div>
@@ -287,7 +290,7 @@ export function ManageListingForm({
                 type="text"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
+                className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 
@@ -303,11 +306,11 @@ export function ManageListingForm({
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="rounded-2xl border border-outline-variant bg-ice-blue p-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
+                className="rounded-2xl border border-outline-variant bg-surface-canvas p-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
               />
             </div>
 
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-ice-blue px-4">
+            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-surface-canvas px-4">
               <input
                 type="checkbox"
                 checked={hasWhatsApp}
@@ -332,7 +335,7 @@ export function ManageListingForm({
 
           {/* Right 5 Cols: Preview & Actions */}
           <aside className="flex flex-col gap-4 lg:col-span-5">
-            <div className="flex items-center gap-4 rounded-[28px] bg-soft-lime p-5">
+            <div className="flex items-center gap-4 rounded-[28px] bg-sun-gold-soft p-5">
               {initial.image_urls[0] ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -343,12 +346,10 @@ export function ManageListingForm({
                   className="h-20 w-20 shrink-0 rounded-2xl object-cover"
                 />
               ) : (
-                <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-deep-charcoal text-2xl font-bold text-electric-lime">
-                  P
-                </span>
+                <PajkomAppIcon size={64} className="h-16 w-16 rounded-2xl" />
               )}
               <div className="min-w-0">
-                <span className="inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-[#111111]">
+                <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
                   {initial.islandShort} · {initial.city}
                 </span>
                 <p className="mt-1 truncate text-base font-semibold text-charcoal-deep">
@@ -370,28 +371,33 @@ export function ManageListingForm({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-electric-lime px-5 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01] disabled:opacity-60"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sun-gold px-5 text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01] disabled:opacity-60"
               >
                 {isPending ? (
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <MaterialIcon
+                    name="progress_activity"
+                    className="animate-spin text-[20px]"
+                  />
                 ) : null}
                 <span>Enregistrer les modifications</span>
               </button>
 
               {formattedExpiry && initial.listing_type === "annonce" ? (
-                <div className="flex flex-col gap-2 rounded-2xl bg-ice-blue p-3.5 text-sm">
+                <div className="flex flex-col gap-2 rounded-2xl bg-surface-canvas p-3.5 text-sm">
                   <p className="font-medium text-[#111111]">
                     Expiration automatique :{" "}
-                    <span className="font-semibold">{formattedExpiry}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formattedExpiry}
+                    </span>
                   </p>
                   {!isModeratedLocked ? (
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={handleRenewExpiration}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-60"
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] transition-colors hover:bg-sun-gold-soft disabled:opacity-60"
                     >
-                      <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                      <MaterialIcon name="event_repeat" className="text-[18px]" />
                       <span>Prolonger de 30 jours</span>
                     </button>
                   ) : null}
@@ -403,14 +409,14 @@ export function ManageListingForm({
                   type="button"
                   disabled={isPending}
                   onClick={handleToggleArchive}
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-ice-blue disabled:opacity-60"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-outline-variant bg-white px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-surface-canvas disabled:opacity-60"
                 >
                   {isArchived
                     ? "Remettre la fiche en ligne"
                     : "Marquer comme vendu / indisponible"}
                 </button>
               ) : (
-                <p className="rounded-2xl bg-ice-blue px-4 py-3 text-xs font-medium text-surface-variant-text">
+                <p className="rounded-2xl bg-surface-canvas px-4 py-3 text-xs font-medium text-surface-variant-text">
                   {status === "pending"
                     ? "Votre fiche est en cours de validation par l'équipe Pajkom. Vous pouvez toujours modifier vos informations."
                     : "Cette fiche a été refusée lors de la modération."}
@@ -422,14 +428,14 @@ export function ManageListingForm({
                   type="button"
                   disabled={isPending}
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-error-red bg-ice-blue px-5 text-sm font-semibold text-error-red transition-colors hover:bg-red-50 disabled:opacity-60"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-flag-red bg-surface-canvas px-5 text-sm font-semibold text-flag-red transition-colors hover:bg-flag-red hover:text-white disabled:opacity-60"
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <MaterialIcon name="delete" className="text-[18px]" />
                   <span>Supprimer la fiche</span>
                 </button>
               ) : (
-                <div className="flex flex-col gap-2 rounded-2xl border border-error-red/40 bg-red-50 p-3 text-center">
-                  <p className="text-sm font-semibold text-error-red">
+                <div className="flex flex-col gap-2 rounded-2xl border border-flag-red/40 bg-flag-red/5 p-3 text-center">
+                  <p className="text-sm font-semibold text-flag-red">
                     Supprimer définitivement cette fiche ?
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -437,7 +443,7 @@ export function ManageListingForm({
                       type="button"
                       disabled={isPending}
                       onClick={() => setConfirmDelete(false)}
-                      className="min-h-11 rounded-full bg-white text-sm font-medium text-[#111111]"
+                      className="min-h-12 rounded-full border border-outline-variant bg-white text-sm font-medium text-[#111111]"
                     >
                       Annuler
                     </button>
@@ -445,7 +451,7 @@ export function ManageListingForm({
                       type="button"
                       disabled={isPending}
                       onClick={handleDelete}
-                      className="min-h-11 rounded-full bg-error-red text-sm font-semibold text-white"
+                      className="min-h-12 rounded-full bg-flag-red text-sm font-semibold text-white"
                     >
                       Confirmer
                     </button>

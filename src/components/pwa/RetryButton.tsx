@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 export function RetryButton() {
   const handleRetry = () => {
@@ -11,9 +11,9 @@ export function RetryButton() {
     <button
       type="button"
       onClick={handleRetry}
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-8 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-8 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
     >
-      <RefreshCw className="h-5 w-5" aria-hidden="true" />
+      <MaterialIcon name="refresh" className="text-[20px]" />
       <span>Réessayer</span>
     </button>
   );

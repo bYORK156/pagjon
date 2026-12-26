@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "Pajkom — Annuaire, petites annonces & entraide des Comores";
@@ -7,7 +9,16 @@ export const size = {
 };
 export const contentType = "image/png";
 
+function readPublicSvgDataUri(relativePath: string): string {
+  const fullPath = path.join(process.cwd(), "public", relativePath);
+  const svg = readFileSync(fullPath, "utf8");
+  return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+}
+
 export default function OpenGraphImage() {
+  const iconDataUri = readPublicSvgDataUri("icons/icon.svg");
+  const logoDataUri = readPublicSvgDataUri("logo-pajkom.svg");
+
   return new ImageResponse(
     (
       <div
@@ -19,7 +30,7 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           padding: "56px",
           background:
-            "radial-gradient(circle at 20% 0%, #DCEAFF 0%, #EEF4FF 65%)",
+            "radial-gradient(circle at 20% 0%, #D9F99D 0%, #D4FACB 35%, #EBFFE5 75%)",
           color: "#111111",
           fontFamily: "sans-serif",
         }}
@@ -32,33 +43,17 @@ export default function OpenGraphImage() {
             justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
-            <div
-              style={{
-                width: "68px",
-                height: "68px",
-                borderRadius: "16px",
-                backgroundColor: "#DEFF2E",
-                color: "#1C1C1E",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "40px",
-                fontWeight: 700,
-              }}
-            >
-              P
-            </div>
-            <div
-              style={{
-                fontSize: "40px",
-                fontWeight: 700,
-                letterSpacing: "-0.02em",
-                color: "#111111",
-              }}
-            >
-              Pajkom
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={iconDataUri}
+              alt=""
+              width={68}
+              height={68}
+              style={{ borderRadius: "14px" }}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoDataUri} alt="Pajkom" width={198} height={56} />
           </div>
 
           <div
@@ -68,7 +63,7 @@ export default function OpenGraphImage() {
               padding: "14px 28px",
               borderRadius: "9999px",
               backgroundColor: "#232323",
-              color: "#DEFF2E",
+              color: "#FFD100",
               fontSize: "24px",
               fontWeight: 600,
             }}
@@ -92,7 +87,7 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: "56px",
-              fontWeight: 700,
+              fontWeight: 600,
               lineHeight: 1.12,
               letterSpacing: "-0.02em",
             }}
@@ -110,16 +105,16 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Bottom segmented island pills */}
+        {/* Bottom segmented island pills (Comoros flag accents) */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div
             style={{
               padding: "14px 28px",
               borderRadius: "9999px",
-              backgroundColor: "#DEFF2E",
+              backgroundColor: "#FFD100",
               color: "#1C1C1E",
               fontSize: "24px",
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             Ngazidja
@@ -128,10 +123,10 @@ export default function OpenGraphImage() {
             style={{
               padding: "14px 28px",
               borderRadius: "9999px",
-              backgroundColor: "#DCEAFF",
-              color: "#111111",
+              backgroundColor: "#DCE1FF",
+              color: "#001551",
               fontSize: "24px",
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             Ndzuwani
@@ -140,10 +135,10 @@ export default function OpenGraphImage() {
             style={{
               padding: "14px 28px",
               borderRadius: "9999px",
-              backgroundColor: "#232323",
+              backgroundColor: "#006D31",
               color: "#FFFFFF",
               fontSize: "24px",
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             Mwali
@@ -152,11 +147,11 @@ export default function OpenGraphImage() {
             style={{
               padding: "14px 28px",
               borderRadius: "9999px",
-              backgroundColor: "#FFFFFF",
-              color: "#3A4858",
-              border: "2px solid #E2E8F0",
+              backgroundColor: "#D4FACB",
+              color: "#214026",
+              border: "2px solid #D2EBD0",
               fontSize: "24px",
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             Diaspora

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function CguPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       <SiteHeader />
 
       <main

@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { trackBannerClickAction } from "@/lib/actions/banners";
 import type { AdBannerRow } from "@/types/database";
 
@@ -25,7 +25,7 @@ export function SponsoredBanner({ banner }: SponsoredBannerProps) {
       className="flex flex-col gap-1.5"
     >
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className="inline-flex items-center rounded-full bg-deep-charcoal px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
+        <span className="inline-flex items-center rounded-full bg-deep-charcoal px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-sun-gold uppercase">
           Publicité
         </span>
         <span className="truncate text-xs font-medium text-surface-variant-text">
@@ -52,10 +52,10 @@ export function SponsoredBanner({ banner }: SponsoredBannerProps) {
         />
         <span
           aria-hidden="true"
-          className="absolute right-2.5 bottom-2.5 inline-flex min-h-8 items-center gap-1 rounded-full bg-deep-charcoal/90 px-3 text-xs font-semibold text-white"
+          className="absolute right-2.5 bottom-2.5 inline-flex min-h-9 items-center gap-1 rounded-full bg-deep-charcoal/90 px-3.5 text-xs font-semibold text-white"
         >
           <span>Découvrir</span>
-          <ExternalLink className="h-3.5 w-3.5" />
+          <MaterialIcon name="open_in_new" className="text-[15px]" />
         </span>
       </a>
     </aside>

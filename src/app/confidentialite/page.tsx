@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ConfidentialitePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       <SiteHeader />
 
       <main
@@ -59,7 +59,7 @@ export default function ConfidentialitePage() {
           </h2>
           <div className="overflow-x-auto rounded-2xl border border-outline-variant">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-              <thead className="border-b border-outline-variant bg-ice-blue">
+              <thead className="border-b border-outline-variant bg-surface-canvas">
                 <tr>
                   <th
                     scope="col"

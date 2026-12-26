@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Flag, X } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { submitReportAction } from "@/lib/actions/reports";
 import type { ReportReason } from "@/types/database";
 
@@ -127,8 +127,8 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
         onClick={handleOpen}
         className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-surface-variant-text underline transition-colors duration-150 hover:text-[#111111]"
       >
-        <Flag className="h-4 w-4" aria-hidden="true" />
-        <span>Signaler cette annonce</span>
+        <MaterialIcon name="flag" className="text-[18px]" />
+        <span>Signaler un problème</span>
       </button>
 
       {isOpen ? (
@@ -141,7 +141,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-dialog-title"
-            className="flex w-full max-w-md flex-col gap-4 rounded-[28px] bg-white p-6"
+            className="flex w-full max-w-md flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
@@ -149,16 +149,16 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                 id="report-dialog-title"
                 className="text-xl font-semibold tracking-[-0.01em] text-[#111111]"
               >
-                Signaler cette annonce
+                Signaler un problème
               </h2>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={handleClose}
                 aria-label="Fermer la fenêtre de signalement"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ice-blue text-[#111111] transition-colors hover:bg-sky-wash"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-[#111111] transition-colors hover:bg-surface-variant"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <MaterialIcon name="close" className="text-[20px]" />
               </button>
             </div>
 
@@ -166,7 +166,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
               <div className="flex flex-col gap-4">
                 <p
                   role="status"
-                  className="rounded-2xl bg-soft-lime p-4 text-base font-medium text-charcoal-deep"
+                  className="rounded-2xl bg-sun-gold-soft p-4 text-base font-medium text-charcoal-deep"
                 >
                   {feedback.text}
                 </p>
@@ -185,7 +185,7 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                   {REPORT_REASONS.map((option) => (
                     <label
                       key={option.value}
-                      className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-ice-blue px-4 transition-colors hover:bg-sky-wash"
+                      className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-surface-canvas px-4 transition-colors hover:bg-surface-variant"
                     >
                       <input
                         type="radio"
@@ -216,12 +216,12 @@ export function ReportListingModal({ listingId }: ReportListingModalProps) {
                     maxLength={500}
                     rows={2}
                     placeholder="Expliquez brièvement le problème constaté..."
-                    className="w-full rounded-2xl border border-outline-variant bg-ice-blue/60 px-4 py-3 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
+                    className="w-full rounded-2xl border border-outline-variant bg-surface-canvas/70 px-4 py-3 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
                   />
                 </div>
 
                 {feedback?.type === "error" ? (
-                  <p role="alert" className="text-sm font-medium text-error-red">
+                  <p role="alert" className="text-sm font-medium text-flag-red">
                     {feedback.text}
                   </p>
                 ) : null}

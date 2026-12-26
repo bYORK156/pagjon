@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { adminSignInAction } from "@/lib/actions/admin";
 
 export function AdminLoginForm() {
@@ -39,8 +39,8 @@ export function AdminLoginForm() {
     >
       <div className="flex w-full max-w-md flex-col gap-5 rounded-[32px] border border-outline-variant bg-white p-6 md:p-8">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-deep-charcoal text-electric-lime">
-            <ShieldCheck className="h-7 w-7" aria-hidden="true" />
+          <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-deep-charcoal text-sun-gold">
+            <MaterialIcon name="verified_user" className="text-[28px]" />
           </span>
           <div>
             <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
@@ -68,7 +68,7 @@ export function AdminLoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@pajkom.km"
-              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
+              className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
             />
           </div>
 
@@ -86,14 +86,14 @@ export function AdminLoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
+              className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] focus:border-deep-charcoal focus:bg-white"
             />
           </div>
 
           {error ? (
             <p
               role="alert"
-              className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-medium text-error-red"
+              className="rounded-2xl border border-flag-red/30 bg-flag-red/5 px-4 py-2.5 text-sm font-medium text-flag-red"
             >
               {error}
             </p>
@@ -102,11 +102,14 @@ export function AdminLoginForm() {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-electric-lime text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01] disabled:opacity-60"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sun-gold text-base font-semibold text-charcoal-deep transition-transform hover:scale-[1.01] disabled:opacity-60"
           >
             {isPending ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <MaterialIcon
+                  name="progress_activity"
+                  className="animate-spin text-[20px]"
+                />
                 <span>Connexion...</span>
               </>
             ) : (
@@ -117,9 +120,9 @@ export function AdminLoginForm() {
 
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-surface-variant-text hover:text-[#111111]"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 text-sm font-medium text-surface-variant-text hover:text-[#111111]"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <MaterialIcon name="arrow_back" className="text-[18px]" />
           <span>Retour à l&apos;annuaire</span>
         </Link>
       </div>

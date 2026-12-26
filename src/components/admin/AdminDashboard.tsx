@@ -3,20 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  BadgeCheck,
-  CalendarClock,
-  Check,
-  Clock,
-  Flag,
-  LogOut,
-  Megaphone,
-  MessageCircle,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import {
   adminSignOutAction,
   approveListingAction,
@@ -254,15 +242,17 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue">
+    <div className="flex min-h-screen flex-col bg-surface-canvas">
       {/* Header matching Stitch AdminModeration */}
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link href="/" className="inline-flex shrink-0 items-center gap-2">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-electric-lime text-xl font-bold tracking-tight text-charcoal-deep">
-            P
-          </span>
-          <span className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
-            Pajkom Admin
+        <Link
+          href="/"
+          aria-label="Pajkom Admin — Retour à l'accueil"
+          className="inline-flex min-h-12 shrink-0 items-center gap-2.5"
+        >
+          <PajkomLogo />
+          <span className="rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-sun-gold">
+            Admin
           </span>
         </Link>
 
@@ -278,10 +268,10 @@ export function AdminDashboard({
               aria-selected={tab === "pending"}
               onClick={() => setTab("pending")}
               className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
                 tab === "pending"
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
+                  ? "bg-sun-gold font-semibold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
               )}
             >
               À valider ({pendingCount})
@@ -292,10 +282,10 @@ export function AdminDashboard({
               aria-selected={tab === "reports"}
               onClick={() => setTab("reports")}
               className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
                 tab === "reports"
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
+                  ? "bg-sun-gold font-semibold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
               )}
             >
               Signalements ({reports.length})
@@ -306,10 +296,10 @@ export function AdminDashboard({
               aria-selected={tab === "listings"}
               onClick={() => setTab("listings")}
               className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
                 tab === "listings"
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
+                  ? "bg-sun-gold font-semibold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
               )}
             >
               Fiches ({listings.length})
@@ -320,10 +310,10 @@ export function AdminDashboard({
               aria-selected={tab === "banners"}
               onClick={() => setTab("banners")}
               className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
                 tab === "banners"
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
+                  ? "bg-sun-gold font-semibold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
               )}
             >
               Publicités ({banners.length})
@@ -336,8 +326,8 @@ export function AdminDashboard({
               className={cn(
                 "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
                 tab === "seed"
-                  ? "bg-electric-lime font-semibold text-charcoal-deep"
-                  : "text-white hover:text-electric-lime",
+                  ? "bg-sun-gold font-semibold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
               )}
             >
               Saisie rapide
@@ -348,7 +338,7 @@ export function AdminDashboard({
         <div className="order-2 flex items-center gap-2 md:order-3">
           <span
             title={adminEmail}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-electric-lime text-sm font-bold text-charcoal-deep"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-sun-gold text-sm font-semibold text-charcoal-deep"
           >
             AD
           </span>
@@ -356,9 +346,9 @@ export function AdminDashboard({
             <button
               type="submit"
               aria-label="Se déconnecter"
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-outline-variant bg-white text-[#111111] transition-colors hover:bg-soft-lime"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-outline-variant bg-white text-[#111111] transition-colors hover:bg-sun-gold-soft"
             >
-              <LogOut className="h-5 w-5" aria-hidden="true" />
+              <MaterialIcon name="logout" className="text-[20px]" />
             </button>
           </form>
         </div>
@@ -376,8 +366,8 @@ export function AdminDashboard({
               <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
                 {pendingCount}
               </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-deep-charcoal text-electric-lime">
-                <Clock className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal text-sun-gold">
+                <MaterialIcon name="pending_actions" className="text-[22px]" />
               </span>
             </div>
             <p className="text-sm font-medium text-surface-variant-text md:text-base">
@@ -390,8 +380,8 @@ export function AdminDashboard({
               <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
                 {reports.length}
               </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-warning text-charcoal-deep">
-                <Flag className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-flag-red text-white">
+                <MaterialIcon name="flag" className="text-[22px]" />
               </span>
             </div>
             <p className="text-sm font-medium text-surface-variant-text md:text-base">
@@ -404,8 +394,8 @@ export function AdminDashboard({
               <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
                 {totalVerified}
               </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-electric-lime text-charcoal-deep">
-                <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-comoros-green text-white">
+                <MaterialIcon name="verified" className="text-[22px]" />
               </span>
             </div>
             <p className="text-sm font-medium text-surface-variant-text md:text-base">
@@ -418,8 +408,8 @@ export function AdminDashboard({
               <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
                 {totalContactClicks}
               </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-deep-charcoal text-whatsapp">
-                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal text-whatsapp">
+                <MaterialIcon name="chat" className="text-[22px]" />
               </span>
             </div>
             <p className="text-sm font-medium text-surface-variant-text md:text-base">
@@ -434,8 +424,8 @@ export function AdminDashboard({
             className={cn(
               "rounded-2xl px-4 py-3 text-sm font-medium",
               feedback.type === "success"
-                ? "bg-soft-lime text-charcoal-deep"
-                : "border border-error-red/30 bg-white text-error-red",
+                ? "bg-sun-gold-soft text-charcoal-deep"
+                : "border border-flag-red/30 bg-white text-flag-red",
             )}
           >
             {feedback.text}
@@ -447,11 +437,11 @@ export function AdminDashboard({
           {tab === "pending" ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
                   Fiches en attente de validation ({pendingListings.length})
                 </h1>
                 {pendingListings.length > 0 ? (
-                  <span className="rounded-full bg-electric-lime px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
+                  <span className="rounded-full bg-sun-gold px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
                     Modération manuelle
                   </span>
                 ) : null}
@@ -465,7 +455,7 @@ export function AdminDashboard({
               ) : (
                 <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
                   <table className="w-full min-w-[740px] border-collapse text-left">
-                    <thead className="border-b border-outline-variant bg-ice-blue">
+                    <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
                         <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
                           Fiche soumise
@@ -483,7 +473,7 @@ export function AdminDashboard({
                     </thead>
                     <tbody className="divide-y divide-outline-variant">
                       {pendingListings.map((item) => (
-                        <tr key={item.id} className="bg-soft-lime/60">
+                        <tr key={item.id} className="bg-sun-gold-soft/75">
                           <td className="px-5 py-4">
                             <p className="font-semibold text-[#111111]">
                               {item.title}
@@ -493,7 +483,7 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-medium">
+                            <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
                               {item.islandShort} · {item.city}
                             </span>
                             <p className="mt-1 text-xs text-surface-variant-text">
@@ -513,9 +503,12 @@ export function AdminDashboard({
                                     approveListingAction(item.id, false),
                                   )
                                 }
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-electric-lime px-4 text-xs font-semibold text-charcoal-deep"
+                                className="inline-flex min-h-12 items-center gap-1 rounded-full bg-sun-gold px-4 text-xs font-semibold text-charcoal-deep"
                               >
-                                <Check className="h-4 w-4" aria-hidden="true" />
+                                <MaterialIcon
+                                  name="check"
+                                  className="text-[18px]"
+                                />
                                 <span>Approuver</span>
                               </button>
                               <button
@@ -526,13 +519,13 @@ export function AdminDashboard({
                                     approveListingAction(item.id, true),
                                   )
                                 }
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-deep-charcoal px-4 text-xs font-semibold text-white"
+                                className="inline-flex min-h-12 items-center gap-1 rounded-full bg-comoros-green px-4 text-xs font-semibold text-white"
                               >
-                                <BadgeCheck
-                                  className="h-4 w-4 text-electric-lime"
-                                  aria-hidden="true"
+                                <MaterialIcon
+                                  name="verified"
+                                  className="text-[18px]"
                                 />
-                                <span>Approuver + ✓</span>
+                                <span>Vérifier</span>
                               </button>
                               <button
                                 type="button"
@@ -542,9 +535,12 @@ export function AdminDashboard({
                                     setListingStatusAction(item.id, "rejected"),
                                   )
                                 }
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-error-red bg-white px-4 text-xs font-semibold text-error-red"
+                                className="inline-flex min-h-12 items-center gap-1 rounded-full border border-flag-red bg-white px-4 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
                               >
-                                <X className="h-4 w-4" aria-hidden="true" />
+                                <MaterialIcon
+                                  name="close"
+                                  className="text-[18px]"
+                                />
                                 <span>Rejeter</span>
                               </button>
                             </div>
@@ -565,7 +561,7 @@ export function AdminDashboard({
                   File de modération &amp; Signalements
                 </h1>
                 {reports.length > 0 ? (
-                  <span className="rounded-full bg-warning px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
+                  <span className="rounded-full bg-flag-red px-3.5 py-1 text-xs font-semibold text-white tabular-nums">
                     {reports.length} à traiter
                   </span>
                 ) : null}
@@ -578,7 +574,7 @@ export function AdminDashboard({
               ) : (
                 <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
                   <table className="w-full min-w-[680px] border-collapse text-left">
-                    <thead className="border-b border-outline-variant bg-ice-blue">
+                    <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
                         <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
                           Fiche
@@ -609,12 +605,12 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="rounded-full bg-sky-wash px-3 py-1 text-xs font-medium">
+                            <span className="rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
                               {report.islandShort}
                             </span>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="inline-flex rounded-full bg-ice-blue px-3 py-1 text-xs font-semibold text-error-red">
+                            <span className="inline-flex rounded-full bg-flag-red px-3 py-1 text-xs font-semibold text-white">
                               {REASON_LABELS[report.reason]}
                             </span>
                             {report.details ? (
@@ -636,7 +632,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-11 rounded-full bg-electric-lime px-4 text-xs font-semibold text-charcoal-deep"
+                                className="min-h-12 rounded-full bg-sun-gold px-4 text-xs font-semibold text-charcoal-deep"
                               >
                                 Classer
                               </button>
@@ -651,7 +647,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-11 rounded-full border border-outline-variant bg-white px-4 text-xs font-semibold text-[#111111]"
+                                className="min-h-12 rounded-full border border-outline-variant bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-surface-canvas"
                               >
                                 Masquer
                               </button>
@@ -665,7 +661,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-11 rounded-full border border-error-red bg-white px-4 text-xs font-semibold text-error-red"
+                                className="min-h-12 rounded-full border border-flag-red bg-white px-4 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
                               >
                                 Supprimer
                               </button>
@@ -683,22 +679,22 @@ export function AdminDashboard({
           {tab === "listings" ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
                   Toutes les fiches ({listings.length})
                 </h1>
                 <button
                   type="button"
                   onClick={() => setTab("seed")}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-electric-lime px-4 text-sm font-semibold text-charcoal-deep"
+                  className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sun-gold px-4 text-sm font-semibold text-charcoal-deep"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <MaterialIcon name="add" className="text-[18px]" />
                   <span>Saisie rapide</span>
                 </button>
               </div>
 
               <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
                 <table className="w-full min-w-[760px] border-collapse text-left">
-                  <thead className="border-b border-outline-variant bg-ice-blue">
+                  <thead className="border-b border-outline-variant bg-surface-canvas">
                     <tr>
                       <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
                         Fiche
@@ -714,236 +710,239 @@ export function AdminDashboard({
                       </th>
                     </tr>
                   </thead>
-                    <tbody className="divide-y divide-outline-variant">
-                      {listings.map((item) => {
-                        const isSponsored = isActivelyFeatured(item);
-                        return (
-                          <tr
-                            key={item.id}
-                            className={cn(
-                              isSponsored ||
-                                (!item.is_verified &&
-                                  item.status === "published")
-                                ? "bg-soft-lime"
-                                : "bg-white",
-                            )}
-                          >
-                            <td className="px-5 py-4">
-                              <Link
-                                href={`/fiche/${item.slug}`}
-                                className="flex flex-wrap items-center gap-1.5 font-semibold text-[#111111] hover:underline"
-                              >
-                                <span>{item.title}</span>
-                                {item.is_verified ? (
-                                  <BadgeCheck
-                                    className="h-4 w-4 shrink-0 text-whatsapp"
-                                    aria-label="Vérifié"
+                  <tbody className="divide-y divide-outline-variant">
+                    {listings.map((item) => {
+                      const isSponsored = isActivelyFeatured(item);
+                      return (
+                        <tr
+                          key={item.id}
+                          className={cn(
+                            isSponsored ||
+                              (!item.is_verified && item.status === "published")
+                              ? "bg-sun-gold-soft"
+                              : "bg-white",
+                          )}
+                        >
+                          <td className="px-5 py-4">
+                            <Link
+                              href={`/fiche/${item.slug}`}
+                              className="flex flex-wrap items-center gap-1.5 font-semibold text-[#111111] hover:underline"
+                            >
+                              <span>{item.title}</span>
+                              {item.is_verified ? (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-comoros-green px-2 py-0.5 text-[11px] font-semibold text-white">
+                                  <MaterialIcon
+                                    name="verified"
+                                    className="text-[13px]"
                                   />
-                                ) : null}
-                                {isSponsored ? (
-                                  <span className="rounded-full bg-deep-charcoal px-2 py-0.5 text-[11px] font-semibold text-electric-lime">
-                                    Sponsorisé
-                                  </span>
-                                ) : null}
-                                {!item.is_claimed ? (
-                                  <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
-                                    À revendiquer
-                                  </span>
-                                ) : null}
-                              </Link>
-                              <p className="text-xs font-medium text-surface-variant-text tabular-nums">
-                                {displayPhoneNumber(item.phone_number)} ·{" "}
-                                {item.status === "pending"
-                                  ? "En attente"
-                                  : item.status === "rejected"
-                                    ? "Refusée"
-                                    : item.status === "archived"
-                                      ? "Archivée"
-                                      : "En ligne"}
-                                {isSponsored && item.featured_until
-                                  ? ` · Sponsor jusqu'au ${new Intl.DateTimeFormat(
-                                      "fr-FR",
-                                      {
-                                        day: "numeric",
-                                        month: "short",
-                                      },
-                                    ).format(new Date(item.featured_until))}`
-                                  : ""}
-                                {item.expires_at
-                                  ? ` · Exp. ${new Intl.DateTimeFormat(
-                                      "fr-FR",
-                                      {
-                                        day: "numeric",
-                                        month: "short",
-                                      },
-                                    ).format(new Date(item.expires_at))}`
-                                  : ""}
-                              </p>
-                            </td>
-                            <td className="px-4 py-4">
-                              <span className="inline-flex rounded-full bg-sky-wash px-2.5 py-0.5 text-xs font-medium">
-                                {item.islandShort} · {item.city}
-                              </span>
-                              <p className="mt-1 text-xs text-surface-variant-text">
-                                {item.categoryName}
-                              </p>
-                            </td>
-                            <td className="px-4 py-4 text-xs font-medium text-surface-variant-text tabular-nums">
-                              {item.views_count} vues ·{" "}
-                              {item.contact_clicks_count} clics
-                            </td>
-                            <td className="px-5 py-4">
-                              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={isPending}
-                                  onClick={() =>
-                                    runAction(() =>
-                                      toggleVerifyListingAction(
-                                        item.id,
-                                        !item.is_verified,
-                                      ),
-                                    )
-                                  }
-                                  className={cn(
-                                    "min-h-11 rounded-full px-3.5 text-xs font-semibold",
-                                    item.is_verified
-                                      ? "border border-outline-variant bg-white text-[#111111]"
-                                      : "bg-electric-lime text-charcoal-deep",
-                                  )}
-                                >
-                                  {item.is_verified
-                                    ? "Retirer ✓"
-                                    : "Vérifier ✓"}
-                                </button>
-
-                                {isSponsored ? (
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() =>
-                                      runAction(() =>
-                                        setListingFeaturedAction(item.id, 0),
-                                      )
-                                    }
-                                    className="inline-flex min-h-11 items-center gap-1 rounded-full bg-deep-charcoal px-3 text-xs font-semibold text-electric-lime"
-                                  >
-                                    <Sparkles
-                                      className="h-3.5 w-3.5"
-                                      aria-hidden="true"
-                                    />
-                                    <span>Stop sponsor</span>
-                                  </button>
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={isPending}
-                                      onClick={() =>
-                                        runAction(() =>
-                                          setListingFeaturedAction(item.id, 30),
-                                        )
-                                      }
-                                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
-                                    >
-                                      <Sparkles
-                                        className="h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                      />
-                                      <span>+30j</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isPending}
-                                      onClick={() =>
-                                        runAction(() =>
-                                          setListingFeaturedAction(item.id, 90),
-                                        )
-                                      }
-                                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
-                                    >
-                                      <span>+90j</span>
-                                    </button>
-                                  </>
+                                  <span>Vérifié</span>
+                                </span>
+                              ) : null}
+                              {isSponsored ? (
+                                <span className="rounded-full bg-deep-charcoal px-2 py-0.5 text-[11px] font-semibold text-sun-gold">
+                                  Sponsorisé
+                                </span>
+                              ) : null}
+                              {!item.is_claimed ? (
+                                <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
+                                  À revendiquer
+                                </span>
+                              ) : null}
+                            </Link>
+                            <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                              {displayPhoneNumber(item.phone_number)} ·{" "}
+                              {item.status === "pending"
+                                ? "En attente"
+                                : item.status === "rejected"
+                                  ? "Refusée"
+                                  : item.status === "archived"
+                                    ? "Archivée"
+                                    : "En ligne"}
+                              {isSponsored && item.featured_until
+                                ? ` · Sponsor jusqu'au ${new Intl.DateTimeFormat(
+                                    "fr-FR",
+                                    {
+                                      day: "numeric",
+                                      month: "short",
+                                    },
+                                  ).format(new Date(item.featured_until))}`
+                                : ""}
+                              {item.expires_at
+                                ? ` · Exp. ${new Intl.DateTimeFormat("fr-FR", {
+                                    day: "numeric",
+                                    month: "short",
+                                  }).format(new Date(item.expires_at))}`
+                                : ""}
+                            </p>
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                              {item.islandShort} · {item.city}
+                            </span>
+                            <p className="mt-1 text-xs text-surface-variant-text">
+                              {item.categoryName}
+                            </p>
+                          </td>
+                          <td className="px-4 py-4 text-xs font-medium text-surface-variant-text tabular-nums">
+                            {item.views_count} vues ·{" "}
+                            {item.contact_clicks_count} clics
+                          </td>
+                          <td className="px-5 py-4">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    toggleVerifyListingAction(
+                                      item.id,
+                                      !item.is_verified,
+                                    ),
+                                  )
+                                }
+                                className={cn(
+                                  "inline-flex min-h-12 items-center gap-1 rounded-full px-3.5 text-xs font-semibold",
+                                  item.is_verified
+                                    ? "border border-outline-variant bg-white text-[#111111]"
+                                    : "bg-comoros-green text-white",
                                 )}
+                              >
+                                <MaterialIcon
+                                  name="verified"
+                                  className="text-[16px]"
+                                />
+                                <span>
+                                  {item.is_verified ? "Retirer" : "Vérifier"}
+                                </span>
+                              </button>
 
-                                {!item.is_claimed ? (
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() =>
-                                      runAction(() =>
-                                        markListingClaimedAction(item.id, true),
-                                      )
-                                    }
-                                    className="min-h-11 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
-                                  >
-                                    Revendiquée
-                                  </button>
-                                ) : null}
-
-                                {item.listing_type === "annonce" ? (
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() =>
-                                      runAction(() =>
-                                        extendListingExpirationAction(item.id),
-                                      )
-                                    }
-                                    title="Prolonger l'annonce de 30 jours"
-                                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
-                                  >
-                                    <CalendarClock
-                                      className="h-3.5 w-3.5"
-                                      aria-hidden="true"
-                                    />
-                                    <span>Exp +30j</span>
-                                  </button>
-                                ) : null}
-
+                              {isSponsored ? (
                                 <button
                                   type="button"
                                   disabled={isPending}
                                   onClick={() =>
                                     runAction(() =>
-                                      setListingStatusAction(
-                                        item.id,
-                                        item.status === "published"
-                                          ? "archived"
-                                          : "published",
-                                      ),
+                                      setListingFeaturedAction(item.id, 0),
                                     )
                                   }
-                                  className="min-h-11 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111]"
+                                  className="inline-flex min-h-12 items-center gap-1 rounded-full bg-deep-charcoal px-3 text-xs font-semibold text-sun-gold"
                                 >
-                                  {item.status === "published"
-                                    ? "Masquer"
-                                    : "Publier"}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  disabled={isPending}
-                                  aria-label="Supprimer la fiche"
-                                  onClick={() =>
-                                    runAction(() =>
-                                      deleteListingByAdminAction(item.id),
-                                    )
-                                  }
-                                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-error-red bg-white text-error-red"
-                                >
-                                  <Trash2
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
+                                  <MaterialIcon
+                                    name="auto_awesome"
+                                    className="text-[16px]"
                                   />
+                                  <span>Stop sponsor</span>
                                 </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      runAction(() =>
+                                        setListingFeaturedAction(item.id, 30),
+                                      )
+                                    }
+                                    className="inline-flex min-h-12 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
+                                  >
+                                    <MaterialIcon
+                                      name="auto_awesome"
+                                      className="text-[16px]"
+                                    />
+                                    <span>+30j</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      runAction(() =>
+                                        setListingFeaturedAction(item.id, 90),
+                                      )
+                                    }
+                                    className="inline-flex min-h-12 items-center rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
+                                  >
+                                    <span>+90j</span>
+                                  </button>
+                                </>
+                              )}
+
+                              {!item.is_claimed ? (
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      markListingClaimedAction(item.id, true),
+                                    )
+                                  }
+                                  className="min-h-12 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                >
+                                  Revendiquée
+                                </button>
+                              ) : null}
+
+                              {item.listing_type === "annonce" ? (
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      extendListingExpirationAction(item.id),
+                                    )
+                                  }
+                                  title="Prolonger l'annonce de 30 jours"
+                                  className="inline-flex min-h-12 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
+                                >
+                                  <MaterialIcon
+                                    name="event_repeat"
+                                    className="text-[16px]"
+                                  />
+                                  <span>Exp +30j</span>
+                                </button>
+                              ) : null}
+
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(() =>
+                                    setListingStatusAction(
+                                      item.id,
+                                      item.status === "published"
+                                        ? "archived"
+                                        : "published",
+                                    ),
+                                  )
+                                }
+                                className="min-h-12 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111]"
+                              >
+                                {item.status === "published"
+                                  ? "Masquer"
+                                  : "Publier"}
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                aria-label="Supprimer la fiche"
+                                onClick={() =>
+                                  runAction(() =>
+                                    deleteListingByAdminAction(item.id),
+                                  )
+                                }
+                                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-flag-red bg-white text-flag-red hover:bg-flag-red hover:text-white"
+                              >
+                                <MaterialIcon
+                                  name="delete"
+                                  className="text-[18px]"
+                                />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
                 </table>
               </div>
             </>
@@ -952,10 +951,10 @@ export function AdminDashboard({
           {tab === "banners" ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
                   Bannières publicitaires directes ({banners.length})
                 </h1>
-                <span className="rounded-full bg-soft-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
+                <span className="rounded-full bg-sun-gold-soft px-3 py-1 text-xs font-semibold text-charcoal-deep">
                   Zéro script tiers · Suivi des clics
                 </span>
               </div>
@@ -976,7 +975,7 @@ export function AdminDashboard({
                     value={bannerTitle}
                     onChange={(e) => setBannerTitle(e.target.value)}
                     placeholder="Ex : Partenaire Fondateur — Transit Comores"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -994,7 +993,7 @@ export function AdminDashboard({
                     value={bannerTargetUrl}
                     onChange={(e) => setBannerTargetUrl(e.target.value)}
                     placeholder="https://... ou /fiche/..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -1011,7 +1010,7 @@ export function AdminDashboard({
                     onChange={(e) =>
                       setBannerPlacement(e.target.value as BannerPlacement)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   >
                     <option value="home_top">Accueil (home_top)</option>
                     <option value="category_top">
@@ -1032,7 +1031,7 @@ export function AdminDashboard({
                     value={bannerCategoryId}
                     disabled={bannerPlacement !== "category_top"}
                     onChange={(e) => setBannerCategoryId(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base disabled:opacity-50"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base disabled:opacity-50"
                   >
                     <option value="">Toutes les catégories</option>
                     {categories.map((c) => (
@@ -1057,7 +1056,7 @@ export function AdminDashboard({
                     onChange={(e) =>
                       setBannerFile(e.target.files?.[0] ?? null)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 py-2.5 text-sm"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 py-2.5 text-sm"
                   />
                 </div>
 
@@ -1074,7 +1073,7 @@ export function AdminDashboard({
                     value={bannerImageUrl}
                     onChange={(e) => setBannerImageUrl(e.target.value)}
                     placeholder="https://...supabase.co/... ou /..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -1090,7 +1089,7 @@ export function AdminDashboard({
                     type="date"
                     value={bannerStartsAt}
                     onChange={(e) => setBannerStartsAt(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -1106,12 +1105,12 @@ export function AdminDashboard({
                     type="date"
                     value={bannerEndsAt}
                     onChange={(e) => setBannerEndsAt(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 md:col-span-2">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-soft-lime px-4">
+                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
                     <input
                       type="checkbox"
                       checked={bannerActive}
@@ -1126,9 +1125,9 @@ export function AdminDashboard({
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-7 text-base font-semibold text-charcoal-deep"
+                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-7 text-base font-semibold text-charcoal-deep"
                   >
-                    <Megaphone className="h-4 w-4" aria-hidden="true" />
+                    <MaterialIcon name="campaign" className="text-[20px]" />
                     <span>Ajouter la bannière</span>
                   </button>
                 </div>
@@ -1142,7 +1141,7 @@ export function AdminDashboard({
               ) : (
                 <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
                   <table className="w-full min-w-[700px] border-collapse text-left">
-                    <thead className="border-b border-outline-variant bg-ice-blue">
+                    <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
                         <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
                           Bannière
@@ -1175,7 +1174,7 @@ export function AdminDashboard({
                               </p>
                             </td>
                             <td className="px-4 py-4">
-                              <span className="inline-flex rounded-full bg-sky-wash px-2.5 py-0.5 text-xs font-medium">
+                              <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
                                 {banner.placement}
                                 {catName ? ` · ${catName}` : ""}
                               </span>
@@ -1201,13 +1200,15 @@ export function AdminDashboard({
                                     )
                                   }
                                   className={cn(
-                                    "min-h-11 rounded-full px-4 text-xs font-semibold",
+                                    "min-h-12 rounded-full px-4 text-xs font-semibold",
                                     banner.is_active
                                       ? "border border-outline-variant bg-white text-[#111111]"
-                                      : "bg-electric-lime text-charcoal-deep",
+                                      : "bg-sun-gold text-charcoal-deep",
                                   )}
                                 >
-                                  {banner.is_active ? "Mettre en pause" : "Activer"}
+                                  {banner.is_active
+                                    ? "Mettre en pause"
+                                    : "Activer"}
                                 </button>
                                 <button
                                   type="button"
@@ -1218,11 +1219,11 @@ export function AdminDashboard({
                                       deleteAdBannerAction(banner.id),
                                     )
                                   }
-                                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-error-red bg-white text-error-red"
+                                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-flag-red bg-white text-flag-red hover:bg-flag-red hover:text-white"
                                 >
-                                  <Trash2
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
+                                  <MaterialIcon
+                                    name="delete"
+                                    className="text-[18px]"
                                   />
                                 </button>
                               </div>
@@ -1243,7 +1244,7 @@ export function AdminDashboard({
                 <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
                   Saisie rapide (Pré-remplissage)
                 </h1>
-                <span className="rounded-full bg-soft-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
+                <span className="rounded-full bg-sun-gold-soft px-3 py-1 text-xs font-semibold text-charcoal-deep">
                   Mode série
                 </span>
               </div>
@@ -1260,7 +1261,7 @@ export function AdminDashboard({
                     id="seed-type"
                     value={seedType}
                     onChange={(e) => setSeedType(e.target.value as ListingType)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   >
                     <option value="pro">Professionnel</option>
                     <option value="annonce">Petite annonce</option>
@@ -1279,7 +1280,7 @@ export function AdminDashboard({
                     id="seed-category"
                     value={seedCategoryId}
                     onChange={(e) => setSeedCategoryId(Number(e.target.value))}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1299,7 +1300,7 @@ export function AdminDashboard({
                     onChange={(e) =>
                       handleIslandChange(e.target.value as IslandCode)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   >
                     {ISLANDS.map((i) => (
                       <option key={i.code} value={i.code}>
@@ -1317,7 +1318,7 @@ export function AdminDashboard({
                     id="seed-city"
                     value={seedLocationId}
                     onChange={(e) => setSeedLocationId(Number(e.target.value))}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   >
                     {islandLocations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -1338,7 +1339,7 @@ export function AdminDashboard({
                     value={seedTitle}
                     onChange={(e) => setSeedTitle(e.target.value)}
                     placeholder="Ex : Pharmacie Volo-Volo"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -1353,7 +1354,7 @@ export function AdminDashboard({
                     value={seedPhone}
                     onChange={(e) => setSeedPhone(e.target.value)}
                     placeholder="Ex : 331 23 45"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base tabular-nums"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base tabular-nums"
                   />
                 </div>
 
@@ -1370,7 +1371,7 @@ export function AdminDashboard({
                     value={seedLandmark}
                     onChange={(e) => setSeedLandmark(e.target.value)}
                     placeholder="Ex : Face au marché"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
@@ -1384,7 +1385,7 @@ export function AdminDashboard({
                     inputMode="numeric"
                     value={seedPrice}
                     onChange={(e) => setSeedPrice(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base tabular-nums"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base tabular-nums"
                   />
                 </div>
 
@@ -1401,12 +1402,12 @@ export function AdminDashboard({
                     value={seedDescription}
                     onChange={(e) => setSeedDescription(e.target.value)}
                     placeholder="Courte description utile..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 md:col-span-2">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-ice-blue px-4">
+                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-surface-canvas px-4">
                     <input
                       type="checkbox"
                       checked={seedWhatsApp}
@@ -1416,21 +1417,25 @@ export function AdminDashboard({
                     <span className="text-sm font-medium">WhatsApp</span>
                   </label>
 
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-soft-lime px-4">
+                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
                     <input
                       type="checkbox"
                       checked={seedVerified}
                       onChange={(e) => setSeedVerified(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="text-sm font-semibold">
-                      Marquer Vérifié ✓
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold">
+                      <MaterialIcon
+                        name="verified"
+                        className="text-[16px] text-comoros-green"
+                      />
+                      <span>Marquer Vérifié</span>
                     </span>
                   </label>
 
                   <label
                     htmlFor="seed-unclaimed"
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-ice-blue px-4"
+                    className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-surface-canvas px-4"
                   >
                     <input
                       id="seed-unclaimed"
@@ -1447,9 +1452,9 @@ export function AdminDashboard({
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-7 text-base font-semibold text-charcoal-deep"
+                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-7 text-base font-semibold text-charcoal-deep"
                   >
-                    <Plus className="h-5 w-5" aria-hidden="true" />
+                    <MaterialIcon name="add" className="text-[20px]" />
                     <span>Ajouter cette fiche</span>
                   </button>
                 </div>

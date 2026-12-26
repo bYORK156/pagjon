@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 const MAX_PHOTOS = 3;
 
@@ -89,15 +89,15 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
     <div className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-4 md:p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ice-blue text-[#111111]">
-            <ImagePlus className="h-5 w-5" aria-hidden="true" />
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-[#111111]">
+            <MaterialIcon name="add_a_photo" className="text-[22px]" />
           </span>
           <div>
-            <p className="text-base font-medium text-[#111111]">
+            <p className="text-base font-medium text-[#111111] tabular-nums">
               Photos ({photos.length}/{MAX_PHOTOS})
             </p>
-            <span className="inline-flex rounded-full bg-soft-lime px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
-              WebP optimisée (&lt; 150 Ko)
+            <span className="inline-flex rounded-full bg-sun-gold-soft px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep tabular-nums">
+              Photo compressée WebP (&lt; 150 Ko)
             </span>
           </div>
         </div>
@@ -115,11 +115,14 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
           type="button"
           disabled={isCompressing || photos.length >= MAX_PHOTOS}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-ice-blue px-4 text-sm font-semibold text-[#111111] transition-colors hover:bg-soft-lime disabled:opacity-50"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-canvas px-4 text-sm font-semibold text-[#111111] transition-colors hover:bg-sun-gold-soft disabled:opacity-50"
         >
           {isCompressing ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <MaterialIcon
+                name="progress_activity"
+                className="animate-spin text-[18px]"
+              />
               <span>Compression...</span>
             </>
           ) : (
@@ -133,7 +136,7 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
           {photos.map((photo) => (
             <div
               key={photo.id}
-              className="relative overflow-hidden rounded-2xl border border-outline-variant bg-ice-blue"
+              className="relative overflow-hidden rounded-2xl border border-outline-variant bg-surface-canvas"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -143,16 +146,16 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
                 decoding="async"
                 className="h-24 w-full object-cover"
               />
-              <span className="absolute bottom-1 left-1 rounded-full bg-deep-charcoal/80 px-2 py-0.5 text-[10px] font-medium text-white tabular-nums">
+              <span className="absolute bottom-1 left-1 rounded-full bg-deep-charcoal/85 px-2 py-0.5 text-[10px] font-medium text-white tabular-nums">
                 {photo.sizeKb} Ko
               </span>
               <button
                 type="button"
                 onClick={() => handleRemove(photo.id)}
                 aria-label="Retirer cette photo"
-                className="absolute top-1 right-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal/90 text-white"
+                className="absolute top-1 right-1 inline-flex h-12 w-12 items-center justify-center rounded-full bg-deep-charcoal/90 text-white hover:bg-flag-red"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <MaterialIcon name="close" className="text-[18px]" />
               </button>
             </div>
           ))}
@@ -160,7 +163,7 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
       ) : null}
 
       {error ? (
-        <p className="text-sm font-medium text-error-red">{error}</p>
+        <p className="text-sm font-medium text-flag-red">{error}</p>
       ) : null}
     </div>
   );

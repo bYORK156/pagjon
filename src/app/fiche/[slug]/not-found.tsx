@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { SearchX } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 export default function ListingNotFound() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col items-center justify-center gap-5 px-4 py-12 text-center">
-      <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-charcoal-deep border border-outline-variant">
-        <SearchX className="h-8 w-8" aria-hidden="true" />
+      <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-outline-variant bg-white text-charcoal-deep">
+        <MaterialIcon name="search_off" className="text-[32px]" />
       </span>
       <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
         Fiche introuvable
@@ -16,7 +16,7 @@ export default function ListingNotFound() {
       </p>
       <Link
         href="/explorer"
-        className="inline-flex min-h-12 items-center justify-center rounded-full bg-electric-lime px-6 text-base font-semibold text-charcoal-deep"
+        className="inline-flex min-h-12 items-center justify-center rounded-full bg-sun-gold px-6 text-base font-semibold text-charcoal-deep"
       >
         Parcourir l&apos;annuaire
       </Link>

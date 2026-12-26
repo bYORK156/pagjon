@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { MaterialIcon } from "@/components/ui/MaterialIcon";
 
 interface ShareListingButtonProps {
   title: string;
@@ -24,7 +24,7 @@ export function ShareListingButton({
         await navigator.share({ title, text, url });
         return;
       } catch {
-        // User cancelled or share failed — fall back to clipboard only if not AbortError
+        // User cancelled or share failed — fall back to clipboard
       }
     }
 
@@ -43,16 +43,16 @@ export function ShareListingButton({
     <button
       type="button"
       onClick={handleShare}
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors duration-150 hover:bg-soft-lime md:px-5"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors duration-150 hover:bg-sun-gold-soft md:px-5"
     >
       {copied ? (
         <>
-          <Check className="h-4 w-4 text-whatsapp" aria-hidden="true" />
+          <MaterialIcon name="check" className="text-[18px] text-whatsapp" />
           <span>Lien copié !</span>
         </>
       ) : (
         <>
-          <Share2 className="h-4 w-4" aria-hidden="true" />
+          <MaterialIcon name="share" className="text-[18px]" />
           <span>{label}</span>
         </>
       )}
