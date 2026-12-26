@@ -70,9 +70,13 @@ export type ListingRow = {
 };
 
 /**
- * Safe public projection of a listing (excludes `edit_token` and `user_id`).
+ * Safe public projection of a listing (excludes `phone_number`, `edit_token` and `user_id`).
+ * Phone numbers are revealed strictly on user action via a rate-limited server endpoint.
  */
-export type PublicListing = Omit<ListingRow, "edit_token" | "user_id">;
+export type PublicListing = Omit<
+  ListingRow,
+  "edit_token" | "user_id" | "phone_number"
+>;
 
 export interface PublicListingWithRelations extends PublicListing {
   category: Pick<CategoryRow, "id" | "slug" | "name_fr" | "icon_name" | "color_hex">;

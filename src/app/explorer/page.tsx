@@ -1,27 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  BadgeCheck,
-  MessageCircle,
-  Phone,
-  Plus,
-  SearchX,
-} from "lucide-react";
+import { BadgeCheck, Plus, SearchX } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ExplorerFilters } from "@/components/explorer/ExplorerFilters";
-import { ContactActionLink } from "@/components/listing/ContactActionLink";
+import { RevealContactButton } from "@/components/listing/RevealContactActions";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, type NavTab } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
 import { searchListings } from "@/lib/queries/listings";
-import {
-  buildTelUrl,
-  buildWhatsAppUrl,
-  cn,
-  displayPhoneNumber,
-  formatKmfPrice,
-} from "@/lib/utils";
+import { cn, formatKmfPrice } from "@/lib/utils";
 import type { IslandCode, ListingType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -169,7 +157,6 @@ export default async function ExplorerPage({
             {/* Mobile Card Stack (Stitch ExplorerResultats.html) */}
             <section className="divide-y divide-outline-variant overflow-hidden rounded-[28px] border border-outline-variant bg-white lg:hidden">
               {listings.map((listing) => {
-                const waMessage = `Bonjour, j'ai vu votre fiche "${listing.title}" sur Pajkom.`;
                 const islandShort =
                   ISLANDS.find((i) => i.code === listing.location.island)
                     ?.shortLabel ?? listing.location.island;
@@ -246,18 +233,12 @@ export default async function ExplorerPage({
 
                     <div className="grid grid-cols-2 gap-2.5">
                       {listing.has_whatsapp ? (
-                        <ContactActionLink
+                        <RevealContactButton
                           listingId={listing.id}
-                          href={buildWhatsAppUrl(listing.phone_number, waMessage)}
-                          external
-                          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white"
-                        >
-                          <MessageCircle
-                            className="h-4 w-4 text-whatsapp"
-                            aria-hidden="true"
-                          />
-                          <span>WhatsApp</span>
-                        </ContactActionLink>
+                          channel="whatsapp"
+                          label="WhatsApp"
+                          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white"
+                        />
                       ) : (
                         <Link
                           href={`/fiche/${listing.slug}`}
@@ -266,14 +247,12 @@ export default async function ExplorerPage({
                           Voir la fiche
                         </Link>
                       )}
-                      <ContactActionLink
+                      <RevealContactButton
                         listingId={listing.id}
-                        href={buildTelUrl(listing.phone_number)}
-                        className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111]"
-                      >
-                        <Phone className="h-4 w-4" aria-hidden="true" />
-                        <span>Appeler</span>
-                      </ContactActionLink>
+                        channel="phone"
+                        label="Appeler"
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111]"
+                      />
                     </div>
                   </article>
                 );
@@ -304,7 +283,6 @@ export default async function ExplorerPage({
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {listings.map((listing) => {
-                    const waMessage = `Bonjour, j'ai vu votre fiche "${listing.title}" sur Pajkom.`;
                     const islandShort =
                       ISLANDS.find((i) => i.code === listing.location.island)
                         ?.shortLabel ?? listing.location.island;
@@ -347,8 +325,8 @@ export default async function ExplorerPage({
                               <p className="font-semibold text-[#111111]">
                                 {listing.title}
                               </p>
-                              <p className="text-sm font-medium text-surface-variant-text tabular-nums">
-                                {displayPhoneNumber(listing.phone_number)}
+                              <p className="text-sm font-medium text-surface-variant-text">
+                                {listing.category.name_fr}
                               </p>
                             </div>
                           </Link>
@@ -399,30 +377,19 @@ export default async function ExplorerPage({
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-end gap-2">
                             {listing.has_whatsapp ? (
-                              <ContactActionLink
+                              <RevealContactButton
                                 listingId={listing.id}
-                                href={buildWhatsAppUrl(
-                                  listing.phone_number,
-                                  waMessage,
-                                )}
-                                external
+                                channel="whatsapp"
+                                label="WhatsApp"
                                 className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                              >
-                                <MessageCircle
-                                  className="h-4 w-4 text-whatsapp"
-                                  aria-hidden="true"
-                                />
-                                <span>WhatsApp</span>
-                              </ContactActionLink>
+                              />
                             ) : null}
-                            <ContactActionLink
+                            <RevealContactButton
                               listingId={listing.id}
-                              href={buildTelUrl(listing.phone_number)}
+                              channel="phone"
+                              label="Voir le numéro"
                               className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 text-sm font-semibold text-[#111111] hover:bg-ice-blue"
-                            >
-                              <Phone className="h-4 w-4" aria-hidden="true" />
-                              <span>Appeler</span>
-                            </ContactActionLink>
+                            />
                           </div>
                         </td>
                       </tr>

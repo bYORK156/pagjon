@@ -1,17 +1,14 @@
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
-import { buildWhatsAppUrl } from "@/lib/utils";
+import { SupportWhatsAppButton } from "@/components/listing/RevealContactActions";
 
 export function SiteFooter() {
-  const adminWhatsApp = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP?.trim();
+  const adminWhatsApp = (
+    process.env.ADMIN_WHATSAPP ??
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ??
+    ""
+  ).trim();
   const hasValidWhatsApp =
-    Boolean(adminWhatsApp) && !adminWhatsApp!.includes("X");
-  const helpUrl = hasValidWhatsApp
-    ? buildWhatsAppUrl(
-        adminWhatsApp!,
-        "Bonjour Pajkom, j'ai besoin d'aide pour utiliser l'annuaire ou publier une fiche.",
-      )
-    : null;
+    Boolean(adminWhatsApp) && !adminWhatsApp.includes("X");
 
   return (
     <footer className="mx-auto mt-6 flex w-full max-w-6xl flex-col items-center justify-between gap-3 border-t border-outline-variant px-4 py-6 text-sm text-muted-gray sm:flex-row md:px-6">
@@ -35,16 +32,12 @@ export function SiteFooter() {
         >
           Urgences
         </Link>
-        {helpUrl ? (
-          <a
-            href={helpUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 font-semibold text-charcoal-deep border border-outline-variant hover:bg-soft-lime"
-          >
-            <MessageCircle className="h-4 w-4 text-whatsapp" aria-hidden="true" />
-            <span>Aide WhatsApp</span>
-          </a>
+        {hasValidWhatsApp ? (
+          <SupportWhatsAppButton
+            context="footer"
+            label="Aide WhatsApp"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline-variant bg-white px-3.5 font-semibold text-charcoal-deep hover:bg-soft-lime"
+          />
         ) : null}
       </div>
     </footer>

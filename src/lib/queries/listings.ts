@@ -48,7 +48,6 @@ const LISTING_PROJECTION = `
   price_kmf,
   location_id,
   landmark,
-  phone_number,
   has_whatsapp,
   contact_name,
   image_urls,
@@ -71,7 +70,6 @@ interface RawListingRow {
   price_kmf: number | null;
   location_id: number;
   landmark: string | null;
-  phone_number: string;
   has_whatsapp: boolean;
   contact_name: string | null;
   image_urls: string[];

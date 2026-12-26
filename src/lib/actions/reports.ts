@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { checkRateLimit, getClientIp } from "@/lib/security";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const reportSchema = z.object({
   listingId: z.uuid("Identifiant de fiche invalide"),
@@ -36,7 +36,8 @@ export async function submitReportAction(input: {
   if (!rate.allowed) {
     return {
       success: false,
-      message: "Trop de signalements envoyés. Merci de patienter quelques minutes.",
+      message:
+        "Trop de signalements envoyés. Merci de patienter quelques minutes.",
     };
   }
 
@@ -49,11 +50,28 @@ export async function submitReportAction(input: {
   }
 
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.from("reports").insert({
-      listing_id: parsed.data.listingId,
+    const admin = createAdminClient();
+
+    // Verify target listing exists and is publicly visible before recording a report
+    const { data: target } = await admin
+      .from("listings")
+      .select("id")
+      .eq("id", parsed.data.listingId)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (!target) {
+      return {
+        success: false,
+        message: "Cette fiche n'est plus disponible.",
+      };
+    }
+
+    const { error } = await admin.from("reports").insert({
+      listing_id: target.id,
       reason: parsed.data.reason,
       details: parsed.data.details ? parsed.data.details : null,
+      status: "open",
     });
 
     if (error) {
@@ -65,7 +83,8 @@ export async function submitReportAction(input: {
 
     return {
       success: true,
-      message: "Merci, votre signalement a bien été transmis à l'équipe Pajkom.",
+      message:
+        "Merci, votre signalement a bien été transmis à l'équipe Pajkom.",
     };
   } catch {
     return {

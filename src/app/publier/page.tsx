@@ -31,14 +31,19 @@ export default async function PublishPage() {
   const categories = (categoriesRes.data ?? []) as CategoryRow[];
   const locations = (locationsRes.data ?? []) as LocationRow[];
   const siteUrl = getSiteUrl();
-  const adminWhatsApp = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? null;
+  const rawSupport = (
+    process.env.ADMIN_WHATSAPP ??
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ??
+    ""
+  ).trim();
+  const hasSupportWhatsApp = Boolean(rawSupport) && !rawSupport.includes("X");
 
   return (
     <PublishForm
       categories={categories}
       locations={locations}
       siteUrl={siteUrl}
-      adminWhatsApp={adminWhatsApp}
+      hasSupportWhatsApp={hasSupportWhatsApp}
     />
   );
 }

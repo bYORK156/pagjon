@@ -5,20 +5,21 @@ import {
   HeartHandshake,
   MapPin,
   Megaphone,
-  MessageCircle,
   Mic,
-  Phone,
   Plus,
   Search,
   Store,
 } from "lucide-react";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
-import { ContactActionLink } from "@/components/listing/ContactActionLink";
+import {
+  RevealContactButton,
+  SupportWhatsAppButton,
+} from "@/components/listing/RevealContactActions";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
 import { getHomeData } from "@/lib/queries/listings";
-import { buildTelUrl, buildWhatsAppUrl, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -37,14 +38,13 @@ export default async function HomePage() {
     stats.byIsland.mwali +
     stats.byIsland.diaspora;
 
-  const adminWhatsApp = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP?.trim();
-  const helpWhatsAppUrl =
-    adminWhatsApp && !adminWhatsApp.includes("X")
-      ? buildWhatsAppUrl(
-          adminWhatsApp,
-          "Bonjour Pajkom, je souhaite envoyer un vocal pour publier ma fiche.",
-        )
-      : null;
+  const rawSupportPhone = (
+    process.env.ADMIN_WHATSAPP ??
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ??
+    ""
+  ).trim();
+  const hasSupportWhatsApp =
+    Boolean(rawSupportPhone) && !rawSupportPhone.includes("X");
 
   return (
     <div className="hero-wash flex min-h-screen flex-col">
@@ -320,7 +320,6 @@ export default async function HomePage() {
               <div className="flex flex-col gap-2.5">
                 {recentListings.map((listing, idx) => {
                   const isFirst = idx === 0;
-                  const waMessage = `Bonjour, j'ai vu votre fiche "${listing.title}" sur Pajkom.`;
                   return (
                     <div
                       key={listing.id}
@@ -354,32 +353,24 @@ export default async function HomePage() {
 
                       <div className="flex shrink-0 items-center gap-2">
                         {listing.has_whatsapp ? (
-                          <ContactActionLink
+                          <RevealContactButton
                             listingId={listing.id}
-                            href={buildWhatsAppUrl(listing.phone_number, waMessage)}
-                            external
+                            channel="whatsapp"
+                            label="WhatsApp"
                             className={cn(
                               "inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold sm:flex-none",
                               isFirst
                                 ? "bg-electric-lime text-charcoal-deep"
                                 : "bg-white text-charcoal-deep hover:bg-soft-lime",
                             )}
-                          >
-                            <MessageCircle
-                              className="h-4 w-4 text-whatsapp"
-                              aria-hidden="true"
-                            />
-                            <span>WhatsApp</span>
-                          </ContactActionLink>
+                          />
                         ) : (
-                          <ContactActionLink
+                          <RevealContactButton
                             listingId={listing.id}
-                            href={buildTelUrl(listing.phone_number)}
+                            channel="phone"
+                            label="Appeler"
                             className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-charcoal-deep hover:bg-soft-lime sm:flex-none"
-                          >
-                            <Phone className="h-4 w-4" aria-hidden="true" />
-                            <span>Appeler</span>
-                          </ContactActionLink>
+                          />
                         )}
                       </div>
                     </div>
@@ -472,19 +463,12 @@ export default async function HomePage() {
             </p>
           </div>
 
-          {helpWhatsAppUrl ? (
-            <a
-              href={helpWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+          {hasSupportWhatsApp ? (
+            <SupportWhatsAppButton
+              context="home"
+              label="Envoyer un vocal"
               className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
-            >
-              <MessageCircle
-                className="h-4 w-4 text-whatsapp"
-                aria-hidden="true"
-              />
-              <span>Envoyer un vocal</span>
-            </a>
+            />
           ) : (
             <Link
               href="/publier"

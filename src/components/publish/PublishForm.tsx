@@ -10,9 +10,9 @@ import {
   HeartHandshake,
   Loader2,
   Megaphone,
-  MessageCircle,
 } from "lucide-react";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
+import { SupportWhatsAppButton } from "@/components/listing/RevealContactActions";
 import { ImageUploader } from "@/components/publish/ImageUploader";
 import { PublishSuccess } from "@/components/publish/PublishSuccess";
 import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
@@ -21,7 +21,7 @@ import {
   type PublishedListingSummary,
 } from "@/lib/actions/listings";
 import { ISLANDS } from "@/lib/constants";
-import { buildWhatsAppUrl, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type {
   CategoryRow,
   IslandCode,
@@ -33,7 +33,7 @@ interface PublishFormProps {
   categories: CategoryRow[];
   locations: LocationRow[];
   siteUrl: string;
-  adminWhatsApp?: string | null;
+  hasSupportWhatsApp?: boolean;
 }
 
 type StepNumber = 1 | 2 | 3;
@@ -42,7 +42,7 @@ export function PublishForm({
   categories,
   locations,
   siteUrl,
-  adminWhatsApp,
+  hasSupportWhatsApp = false,
 }: PublishFormProps) {
   const [step, setStep] = useState<StepNumber>(1);
   const [listingType, setListingType] = useState<ListingType>("pro");
@@ -79,14 +79,6 @@ export function PublishForm({
     null,
   );
   const [isPending, startTransition] = useTransition();
-
-  const helpWhatsAppUrl =
-    adminWhatsApp && !adminWhatsApp.includes("X")
-      ? buildWhatsAppUrl(
-          adminWhatsApp,
-          "Bonjour Pajkom, je préfère vous envoyer un vocal WhatsApp pour créer ma fiche.",
-        )
-      : null;
 
   function handleSelectType(nextType: ListingType) {
     setListingType(nextType);
@@ -623,19 +615,12 @@ export function PublishForm({
           </button>
 
           {/* Anti-literacy WhatsApp safety net */}
-          {helpWhatsAppUrl ? (
-            <a
-              href={helpWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-3 text-center text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
-            >
-              <MessageCircle
-                className="h-4 w-4 shrink-0 text-whatsapp"
-                aria-hidden="true"
-              />
-              <span>Vous préférez envoyer un vocal WhatsApp ?</span>
-            </a>
+          {hasSupportWhatsApp ? (
+            <SupportWhatsAppButton
+              context="publish"
+              label="Vous préférez envoyer un vocal WhatsApp ?"
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-3 text-center text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+            />
           ) : null}
         </aside>
       </form>

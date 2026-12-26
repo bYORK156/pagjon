@@ -2,27 +2,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  BadgeCheck,
-  MapPin,
-  MessageCircle,
-  Phone,
-} from "lucide-react";
+import { ArrowLeft, BadgeCheck, MapPin } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { AudioPlayer } from "@/components/listing/AudioPlayer";
-import { ContactActionLink } from "@/components/listing/ContactActionLink";
 import { ReportListingModal } from "@/components/listing/ReportListingModal";
+import {
+  ListingContactButtons,
+  ListingContactProvider,
+  ListingPhoneRevealBadge,
+} from "@/components/listing/RevealContactActions";
 import { ShareListingButton } from "@/components/listing/ShareListingButton";
 import { trackListingViewAction } from "@/lib/actions/metrics";
 import { getSiteUrl, ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
-import {
-  buildTelUrl,
-  buildWhatsAppUrl,
-  displayPhoneNumber,
-  formatKmfPrice,
-} from "@/lib/utils";
+import { formatKmfPrice } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -97,9 +90,6 @@ export default async function ListingDetailPage({
     ISLANDS.find((i) => i.code === listing.location.island)?.shortLabel ??
     listing.location.island;
 
-  const waMessage = `Bonjour, j'ai vu votre fiche "${listing.title}" sur Pajkom (${canonicalUrl}).`;
-  const waUrl = buildWhatsAppUrl(listing.phone_number, waMessage);
-  const telUrl = buildTelUrl(listing.phone_number);
   const publishedDate = formatFrenchDate(listing.created_at);
   const firstImage = listing.image_urls[0];
 
@@ -111,7 +101,8 @@ export default async function ListingDetailPage({
         : "Petite annonce";
 
   return (
-    <div className="flex min-h-screen flex-col bg-ice-blue pb-28 lg:pb-12">
+    <ListingContactProvider listingId={listing.id}>
+      <div className="flex min-h-screen flex-col bg-ice-blue pb-28 lg:pb-12">
       {/* Contextual Header (Stitch Mobile + Desktop Parity) */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
         <Link
@@ -201,9 +192,7 @@ export default async function ListingDetailPage({
               <span className="rounded-full bg-ice-blue px-3 py-1 text-xs font-medium text-surface-variant-text tabular-nums">
                 {listing.views_count} vue{listing.views_count > 1 ? "s" : ""}
               </span>
-              <span className="rounded-full bg-ice-blue px-3 py-1 text-xs font-medium text-surface-variant-text tabular-nums">
-                {displayPhoneNumber(listing.phone_number)}
-              </span>
+              <ListingPhoneRevealBadge />
 
               <div className="w-full pt-1 text-center sm:ml-auto sm:w-auto sm:pt-0">
                 <ReportListingModal listingId={listing.id} />
@@ -261,35 +250,11 @@ export default async function ListingDetailPage({
               </div>
             </div>
 
-            {/* Desktop inline CTA buttons */}
-            <div className="hidden grid-cols-2 gap-3 pt-2 lg:grid">
-              {listing.has_whatsapp ? (
-                <ContactActionLink
-                  listingId={listing.id}
-                  href={waUrl}
-                  external
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02]"
-                >
-                  <MessageCircle
-                    className="h-5 w-5 text-whatsapp"
-                    aria-hidden="true"
-                  />
-                  <span>WhatsApp</span>
-                </ContactActionLink>
-              ) : null}
-              <ContactActionLink
-                listingId={listing.id}
-                href={telUrl}
-                className={
-                  listing.has_whatsapp
-                    ? "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-4 text-base font-semibold text-white transition-opacity hover:opacity-90"
-                    : "col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-4 text-base font-semibold text-white transition-opacity hover:opacity-90"
-                }
-              >
-                <Phone className="h-5 w-5" aria-hidden="true" />
-                <span>Appeler</span>
-              </ContactActionLink>
-            </div>
+            {/* Desktop inline CTA buttons (anti-scraping reveal) */}
+            <ListingContactButtons
+              hasWhatsApp={listing.has_whatsapp}
+              variant="desktop"
+            />
           </section>
 
           {/* Voice Note Audio Player (shown when audio_url exists) */}
@@ -299,37 +264,14 @@ export default async function ListingDetailPage({
         </aside>
       </main>
 
-      {/* Mobile Sticky Bottom Action Bar (Stitch signature) */}
+      {/* Mobile Sticky Bottom Action Bar (Stitch signature — 1-click anti-scraping) */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-white p-3 lg:hidden">
-        <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2.5">
-          {listing.has_whatsapp ? (
-            <ContactActionLink
-              listingId={listing.id}
-              href={waUrl}
-              external
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-4 text-base font-semibold text-charcoal-deep"
-            >
-              <MessageCircle
-                className="h-5 w-5 text-whatsapp"
-                aria-hidden="true"
-              />
-              <span>WhatsApp</span>
-            </ContactActionLink>
-          ) : null}
-          <ContactActionLink
-            listingId={listing.id}
-            href={telUrl}
-            className={
-              listing.has_whatsapp
-                ? "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-4 text-base font-semibold text-white"
-                : "col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-deep-charcoal px-4 text-base font-semibold text-white"
-            }
-          >
-            <Phone className="h-5 w-5" aria-hidden="true" />
-            <span>Appeler</span>
-          </ContactActionLink>
-        </div>
+        <ListingContactButtons
+          hasWhatsApp={listing.has_whatsapp}
+          variant="mobile-sticky"
+        />
       </div>
     </div>
+    </ListingContactProvider>
   );
 }

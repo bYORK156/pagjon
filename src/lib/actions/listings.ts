@@ -207,15 +207,26 @@ export async function publishListingAction(
     const slug = generateListingSlug(data.title);
     const editToken = randomBytes(16).toString("hex");
 
-    // Fetch location metadata for confirmation preview
-    const { data: loc } = await admin
-      .from("locations")
-      .select("island_label, city")
-      .eq("id", data.location_id)
-      .maybeSingle();
+    // Pre-validate location and category before uploading any media to Storage
+    const [locRes, catRes] = await Promise.all([
+      admin
+        .from("locations")
+        .select("island_label, city")
+        .eq("id", data.location_id)
+        .maybeSingle(),
+      admin
+        .from("categories")
+        .select("id")
+        .eq("id", data.category_id)
+        .maybeSingle(),
+    ]);
 
+    const loc = locRes.data;
     if (!loc) {
       return { success: false, error: "Ville invalide." };
+    }
+    if (!catRes.data) {
+      return { success: false, error: "Catégorie invalide." };
     }
 
     // Upload up to 3 compressed images
@@ -545,12 +556,21 @@ export async function toggleListingArchiveAction(
     const admin = createAdminClient();
     const { data: existing } = await admin
       .from("listings")
-      .select("id, slug")
+      .select("id, slug, status")
       .eq("edit_token", tokenCheck.data)
       .maybeSingle();
 
     if (!existing) {
       return { success: false, message: "Fiche introuvable." };
+    }
+
+    // Prevent an author from bypassing moderation (pending / rejected) via edit_token
+    if (existing.status !== "published" && existing.status !== "archived") {
+      return {
+        success: false,
+        message:
+          "Cette fiche est en cours de modération ou a été refusée et ne peut pas changer de statut.",
+      };
     }
 
     const { error } = await admin

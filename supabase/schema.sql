@@ -129,9 +129,10 @@ CREATE INDEX IF NOT EXISTS idx_reports_status
   ON public.reports(status, created_at DESC);
 
 -- -----------------------------------------------------------------------------
--- 6. Vue publique sûre (exclut edit_token et user_id)
+-- 6. Vue publique sûre (exclut phone_number, edit_token et user_id)
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE VIEW public.public_listings
+DROP VIEW IF EXISTS public.public_listings;
+CREATE VIEW public.public_listings
 WITH (security_invoker = true) AS
 SELECT
   id,
@@ -143,7 +144,6 @@ SELECT
   price_kmf,
   location_id,
   landmark,
-  phone_number,
   has_whatsapp,
   contact_name,
   image_urls,
@@ -185,11 +185,11 @@ CREATE POLICY "Public read published listings"
   TO anon, authenticated
   USING (status = 'published');
 
--- Restriction au niveau des colonnes : empêche toute lecture de edit_token / user_id via l'API publique
+-- Restriction au niveau des colonnes : empêche toute lecture de phone_number / edit_token / user_id via l'API publique
 REVOKE SELECT ON public.listings FROM anon, authenticated;
 GRANT SELECT (
   id, slug, listing_type, category_id, title, description, price_kmf,
-  location_id, landmark, phone_number, has_whatsapp, contact_name,
+  location_id, landmark, has_whatsapp, contact_name,
   image_urls, audio_url, status, is_verified, views_count,
   contact_clicks_count, created_at, updated_at
 ) ON public.listings TO anon, authenticated;
@@ -197,7 +197,7 @@ GRANT SELECT (
 GRANT SELECT ON public.categories TO anon, authenticated;
 GRANT SELECT ON public.locations TO anon, authenticated;
 GRANT SELECT ON public.public_listings TO anon, authenticated;
-GRANT INSERT ON public.reports TO anon, authenticated;
+REVOKE INSERT ON public.reports FROM anon, authenticated;
 
 -- Droits complets pour service_role (Server Actions serveur uniquement)
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.categories TO service_role;
@@ -222,12 +222,9 @@ CREATE POLICY "Admins full access listings"
   USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- Signalements : création ouverte (via serveur ou anon), lecture réservée aux admins
+-- Signalements : création exclusivement côté serveur (Server Action rate-limitée via service_role),
+-- lecture et gestion réservées aux admins authentifiés
 DROP POLICY IF EXISTS "Anyone can create reports" ON public.reports;
-CREATE POLICY "Anyone can create reports"
-  ON public.reports FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Admins manage reports" ON public.reports;
 CREATE POLICY "Admins manage reports"
@@ -235,6 +232,42 @@ CREATE POLICY "Admins manage reports"
   TO authenticated
   USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- -----------------------------------------------------------------------------
+-- 7b. Fonctions RPC sécurisées (compteurs vues & clics contact)
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.increment_listing_view(p_listing_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.listings
+  SET views_count = views_count + 1
+  WHERE id = p_listing_id
+    AND status = 'published';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_contact_click(p_listing_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.listings
+  SET contact_clicks_count = contact_clicks_count + 1
+  WHERE id = p_listing_id
+    AND status = 'published';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.increment_listing_view(UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.increment_contact_click(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_listing_view(UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION public.increment_contact_click(UUID) TO service_role;
 
 -- -----------------------------------------------------------------------------
 -- 8. Buckets Supabase Storage (Images WebP & Notes vocales)
@@ -259,9 +292,22 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- Lecture publique des fichiers médias
+-- Lecture publique des fichiers médias ; écriture/suppression réservées au serveur (service_role) et aux admins
 DROP POLICY IF EXISTS "Public read listing images" ON storage.objects;
 CREATE POLICY "Public read listing images"
   ON storage.objects FOR SELECT
   TO anon, authenticated
   USING (bucket_id IN ('listing-images', 'listing-audio'));
+
+DROP POLICY IF EXISTS "Admins manage listing media" ON storage.objects;
+CREATE POLICY "Admins manage listing media"
+  ON storage.objects FOR ALL
+  TO authenticated
+  USING (
+    bucket_id IN ('listing-images', 'listing-audio')
+    AND (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  )
+  WITH CHECK (
+    bucket_id IN ('listing-images', 'listing-audio')
+    AND (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );

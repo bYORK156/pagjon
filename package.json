@@ -36,6 +36,7 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
+    "glob": "^15.0.14",
     "postcss": "^8.5.35",
     "@serwist/next": {
       "semver": "^7.8.6"
