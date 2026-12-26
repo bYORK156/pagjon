@@ -21,6 +21,8 @@ export type ReportReason =
 
 export type ReportStatus = "open" | "resolved" | "dismissed";
 
+export type BannerPlacement = "home_top" | "category_top";
+
 export type CategoryRow = {
   id: number;
   slug: string;
@@ -63,6 +65,9 @@ export type ListingRow = {
   edit_token: string;
   status: ListingStatus;
   is_verified: boolean;
+  is_featured: boolean;
+  featured_until: string | null;
+  is_claimed: boolean;
   expires_at: string | null;
   views_count: number;
   contact_clicks_count: number;
@@ -91,6 +96,21 @@ export type ReportRow = {
   details: string | null;
   status: ReportStatus;
   created_at: string;
+};
+
+export type AdBannerRow = {
+  id: string;
+  title: string;
+  image_url: string;
+  target_url: string;
+  placement: BannerPlacement;
+  category_id: number | null;
+  clicks_count: number;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export interface Database {
@@ -129,6 +149,9 @@ export interface Database {
           edit_token: string;
           status?: ListingStatus;
           is_verified?: boolean;
+          is_featured?: boolean;
+          featured_until?: string | null;
+          is_claimed?: boolean;
           expires_at?: string | null;
           views_count?: number;
           contact_clicks_count?: number;
@@ -176,6 +199,33 @@ export interface Database {
           },
         ];
       };
+      ad_banners: {
+        Row: AdBannerRow;
+        Insert: {
+          id?: string;
+          title: string;
+          image_url: string;
+          target_url: string;
+          placement: BannerPlacement;
+          category_id?: number | null;
+          clicks_count?: number;
+          is_active?: boolean;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<AdBannerRow, "id" | "created_at">>;
+        Relationships: [
+          {
+            foreignKeyName: "ad_banners_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       public_listings: {
@@ -210,6 +260,10 @@ export interface Database {
       get_home_stats: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      increment_banner_click: {
+        Args: { p_banner_id: string };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

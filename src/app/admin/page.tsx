@@ -8,7 +8,11 @@ import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { ISLANDS } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import type { CategoryRow, LocationRow } from "@/types/database";
+import type {
+  AdBannerRow,
+  CategoryRow,
+  LocationRow,
+} from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -30,33 +34,52 @@ export default async function AdminPage() {
 
   const admin = createAdminClient();
 
-  const [categoriesRes, locationsRes, initialListingsRes, reportsRes] =
-    await Promise.all([
-      admin
-        .from("categories")
-        .select(
-          "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
-        )
-        .order("display_order", { ascending: true }),
-      admin
-        .from("locations")
-        .select("id, island, island_label, city, slug")
-        .order("city", { ascending: true }),
-      admin
-        .from("listings")
-        .select(
-          "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, expires_at, views_count, contact_clicks_count, created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(200),
-      admin
-        .from("reports")
-        .select("id, listing_id, reason, details, status, created_at")
-        .eq("status", "open")
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    categoriesRes,
+    locationsRes,
+    initialListingsRes,
+    reportsRes,
+    bannersRes,
+  ] = await Promise.all([
+    admin
+      .from("categories")
+      .select(
+        "id, slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order",
+      )
+      .order("display_order", { ascending: true }),
+    admin
+      .from("locations")
+      .select("id, island, island_label, city, slug")
+      .order("city", { ascending: true }),
+    admin
+      .from("listings")
+      .select(
+        "id, slug, title, listing_type, phone_number, category_id, location_id, status, is_verified, is_featured, featured_until, is_claimed, expires_at, views_count, contact_clicks_count, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(200),
+    admin
+      .from("reports")
+      .select("id, listing_id, reason, details, status, created_at")
+      .eq("status", "open")
+      .order("created_at", { ascending: false }),
+    admin
+      .from("ad_banners")
+      .select(
+        "id, title, image_url, target_url, placement, category_id, clicks_count, is_active, starts_at, ends_at, created_at, updated_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
 
-  let listingRows = initialListingsRes.data ?? [];
+  let listingRows = (initialListingsRes.data ?? []).map((row) => ({
+    ...row,
+    is_featured: Boolean(row.is_featured),
+    featured_until: row.featured_until ?? null,
+    is_claimed: row.is_claimed ?? true,
+    expires_at: row.expires_at ?? null,
+  }));
+
   if (
     initialListingsRes.error &&
     (initialListingsRes.error.code === "42703" ||
@@ -71,9 +94,14 @@ export default async function AdminPage() {
       .limit(200);
     listingRows = (fallback.data ?? []).map((row) => ({
       ...row,
+      is_featured: false,
+      featured_until: null,
+      is_claimed: true,
       expires_at: null,
     }));
   }
+
+  const banners = (!bannersRes.error ? (bannersRes.data ?? []) : []) as AdBannerRow[];
 
   const categories = (categoriesRes.data ?? []) as CategoryRow[];
   const locations = (locationsRes.data ?? []) as LocationRow[];
@@ -100,7 +128,10 @@ export default async function AdminPage() {
       categoryName: cat?.name_fr ?? "",
       status: row.status,
       is_verified: row.is_verified,
-      expires_at: row.expires_at ?? null,
+      is_featured: row.is_featured,
+      featured_until: row.featured_until,
+      is_claimed: row.is_claimed,
+      expires_at: row.expires_at,
       views_count: row.views_count,
       contact_clicks_count: row.contact_clicks_count,
       created_at: row.created_at,
@@ -135,6 +166,7 @@ export default async function AdminPage() {
     <AdminDashboard
       listings={adminListings}
       reports={adminReports}
+      banners={banners}
       categories={categories}
       locations={locations}
       adminEmail={user.email ?? "admin"}

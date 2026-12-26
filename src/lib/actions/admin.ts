@@ -32,6 +32,11 @@ const listingStatusSchema = z.enum([
 ]);
 const reportStatusSchema = z.enum(["open", "resolved", "dismissed"]);
 const booleanSchema = z.boolean();
+const featuredDurationSchema = z.union([
+  z.literal(0),
+  z.literal(30),
+  z.literal(90),
+]);
 
 const quickSeedSchema = z.object({
   listing_type: z.enum(["pro", "annonce", "entraide"]),
@@ -55,6 +60,7 @@ const quickSeedSchema = z.object({
       return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
     }),
   is_verified: z.boolean(),
+  is_claimed: z.boolean(),
 });
 
 async function requireAdmin(): Promise<boolean> {
@@ -246,6 +252,107 @@ export async function approveListingAction(
       message: verifyCheck.data
         ? "Fiche approuvée, publiée et marquée vérifiée ✓"
         : "Fiche approuvée et mise en ligne !",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}
+
+export async function setListingFeaturedAction(
+  listingId: string,
+  durationDays: 0 | 30 | 90,
+): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const idCheck = uuidSchema.safeParse(listingId);
+  const durCheck = featuredDurationSchema.safeParse(durationDays);
+  if (!idCheck.success || !durCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const isFeatured = durCheck.data > 0;
+    const featuredUntil = isFeatured
+      ? new Date(
+          Date.now() + durCheck.data * 24 * 60 * 60 * 1000,
+        ).toISOString()
+      : null;
+
+    const { data, error } = await admin
+      .from("listings")
+      .update({
+        is_featured: isFeatured,
+        featured_until: featuredUntil,
+      })
+      .eq("id", idCheck.data)
+      .select("slug")
+      .maybeSingle();
+
+    if (error || !data) {
+      return {
+        success: false,
+        message:
+          "Impossible de mettre à jour le sponsoring (vérifiez la migration SQL P3).",
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${data.slug}`);
+
+    return {
+      success: true,
+      message: isFeatured
+        ? `Fiche sponsorisée pour ${durCheck.data} jours.`
+        : "Sponsoring désactivé.",
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}
+
+export async function markListingClaimedAction(
+  listingId: string,
+  nextClaimed: boolean,
+): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const idCheck = uuidSchema.safeParse(listingId);
+  const claimedCheck = booleanSchema.safeParse(nextClaimed);
+  if (!idCheck.success || !claimedCheck.success) {
+    return { success: false, message: "Paramètres invalides." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("listings")
+      .update({ is_claimed: claimedCheck.data })
+      .eq("id", idCheck.data)
+      .select("slug")
+      .maybeSingle();
+
+    if (error || !data) {
+      return {
+        success: false,
+        message: "Impossible de mettre à jour le statut de revendication.",
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath(`/fiche/${data.slug}`);
+
+    return {
+      success: true,
+      message: claimedCheck.data
+        ? "Fiche marquée comme revendiquée par son gérant."
+        : "Fiche remise en état « à revendiquer ».",
     };
   } catch {
     return { success: false, message: "Erreur serveur." };
@@ -457,6 +564,7 @@ export async function quickSeedListingAction(
     description: formData.get("description") ?? "",
     price_kmf: formData.get("price_kmf") ?? "",
     is_verified: formData.get("is_verified") === "true",
+    is_claimed: formData.get("is_unclaimed") !== "true",
   });
 
   if (!parsed.success) {
@@ -495,6 +603,7 @@ export async function quickSeedListingAction(
     let { error } = await admin.from("listings").insert({
       ...baseInsert,
       expires_at: expiresAt,
+      is_claimed: parsed.data.is_claimed,
     });
 
     if (error && (error.code === "42703" || error.code === "PGRST204")) {

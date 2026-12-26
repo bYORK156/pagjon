@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, MapPin } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Building2,
+  Mail,
+  MapPin,
+  MessageCircle,
+} from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { AudioPlayer } from "@/components/listing/AudioPlayer";
 import { ReportListingModal } from "@/components/listing/ReportListingModal";
@@ -15,7 +22,7 @@ import { ShareListingButton } from "@/components/listing/ShareListingButton";
 import { trackListingViewAction } from "@/lib/actions/metrics";
 import { getSiteUrl, ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
-import { formatKmfPrice } from "@/lib/utils";
+import { formatKmfPrice, isActivelyFeatured } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +99,11 @@ export default async function ListingDetailPage({
 
   const publishedDate = formatFrenchDate(listing.created_at);
   const firstImage = listing.image_urls[0];
+  const isSponsored = isActivelyFeatured(listing);
+
+  const claimMessage = `Bonjour Pajkom, je suis le gérant de « ${listing.title} » (fiche : ${listing.slug}) et je souhaite revendiquer cette fiche.`;
+  const claimWhatsAppUrl = `https://wa.me/33629701527?text=${encodeURIComponent(claimMessage)}`;
+  const claimMailtoUrl = `mailto:nassuf@pajkom.com?subject=${encodeURIComponent(`Revendication fiche Pajkom : ${listing.title}`)}&body=${encodeURIComponent(claimMessage)}`;
 
   const typeLabel =
     listing.listing_type === "pro"
@@ -209,6 +221,11 @@ export default async function ListingDetailPage({
         <aside className="flex flex-col gap-4 lg:col-span-5">
           <section className="flex flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-5 md:p-6">
             <div className="flex flex-wrap items-center gap-2">
+              {isSponsored ? (
+                <span className="inline-flex items-center rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-electric-lime">
+                  Sponsorisé
+                </span>
+              ) : null}
               {listing.is_verified ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
                   <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -264,6 +281,55 @@ export default async function ListingDetailPage({
           {/* Voice Note Audio Player (shown when audio_url exists) */}
           {listing.audio_url ? (
             <AudioPlayer src={listing.audio_url} />
+          ) : null}
+
+          {/* Claim Listing Banner (shown only on unclaimed pre-seeded listings) */}
+          {!listing.is_claimed ? (
+            <section
+              aria-labelledby="claim-listing-title"
+              className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-5 md:p-6"
+            >
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-wash text-[#111111]">
+                  <Building2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2
+                    id="claim-listing-title"
+                    className="text-base font-semibold text-[#111111]"
+                  >
+                    Vous êtes le gérant ? Revendiquer cette fiche
+                  </h2>
+                  <p className="mt-1 text-sm text-surface-variant-text">
+                    Cette fiche publique a été pré-remplie par Pajkom.
+                    Contactez-nous pour la récupérer et mettre à jour vos
+                    informations.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <a
+                  href={claimWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-deep-charcoal px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <MessageCircle
+                    className="h-4 w-4 text-whatsapp"
+                    aria-hidden="true"
+                  />
+                  <span>Revendiquer via WhatsApp</span>
+                </a>
+                <a
+                  href={claimMailtoUrl}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-ice-blue px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-soft-lime"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>Ou par e-mail (nassuf@pajkom.com)</span>
+                </a>
+              </div>
+            </section>
           ) : null}
         </aside>
       </main>

@@ -3,13 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, Plus, SearchX } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import { ExplorerFilters } from "@/components/explorer/ExplorerFilters";
 import { RevealContactButton } from "@/components/listing/RevealContactActions";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, type NavTab } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
+import { getActiveBanner } from "@/lib/queries/banners";
 import { searchListings } from "@/lib/queries/listings";
-import { cn, formatKmfPrice } from "@/lib/utils";
+import { cn, formatKmfPrice, isActivelyFeatured } from "@/lib/utils";
 import type { IslandCode, ListingType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -75,9 +77,14 @@ export default async function ExplorerPage({
   const cityLabel = city
     ? locations.find((l) => l.slug === city)?.city
     : null;
-  const categoryLabel = category
-    ? categories.find((c) => c.slug === category)?.name_fr
-    : null;
+  const selectedCategoryObj = category
+    ? categories.find((c) => c.slug === category)
+    : undefined;
+  const categoryLabel = selectedCategoryObj?.name_fr ?? null;
+  const categoryBanner = await getActiveBanner(
+    "category_top",
+    selectedCategoryObj?.id ?? null,
+  );
 
   const heading = q
     ? `Résultats pour « ${q} »`
@@ -133,6 +140,9 @@ export default async function ExplorerPage({
           initialType={type}
           initialVerified={verified}
         />
+
+        {/* Direct-Sold Category Banner (Zero 3rd-party scripts, shown only when active) */}
+        {categoryBanner ? <SponsoredBanner banner={categoryBanner} /> : null}
 
         {/* Error State */}
         {error ? (
@@ -192,13 +202,14 @@ export default async function ExplorerPage({
                   ISLANDS.find((i) => i.code === listing.location.island)
                     ?.shortLabel ?? listing.location.island;
                 const firstImage = listing.image_urls[0];
+                const isSponsored = isActivelyFeatured(listing);
 
                 return (
                   <article
                     key={listing.id}
                     className={cn(
                       "flex flex-col gap-3.5 p-4 transition-colors duration-150 lg:grid lg:grid-cols-12 lg:items-center lg:gap-4 lg:px-6 lg:py-4",
-                      listing.is_verified
+                      isSponsored || listing.is_verified
                         ? "bg-soft-lime lg:hover:bg-[#ecff8a]"
                         : "bg-white lg:hover:bg-ice-blue/50",
                     )}
@@ -231,6 +242,11 @@ export default async function ExplorerPage({
                         {/* Mobile badges + price row */}
                         <div className="flex flex-wrap items-center justify-between gap-1.5 lg:hidden">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {isSponsored ? (
+                              <span className="inline-flex items-center rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-electric-lime">
+                                Sponsorisé
+                              </span>
+                            ) : null}
                             {listing.is_verified ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-2.5 py-0.5 text-xs font-semibold text-charcoal-deep">
                                 <BadgeCheck
@@ -243,7 +259,7 @@ export default async function ExplorerPage({
                             <span
                               className={cn(
                                 "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                                listing.is_verified
+                                isSponsored || listing.is_verified
                                   ? "bg-white text-[#111111]"
                                   : "bg-sky-wash text-[#111111]",
                               )}
@@ -299,8 +315,13 @@ export default async function ExplorerPage({
                       ) : null}
                     </div>
 
-                    {/* Desktop Price / Verified Status Column */}
-                    <div className="hidden lg:col-span-2 lg:block">
+                    {/* Desktop Price / Sponsored / Verified Status Column */}
+                    <div className="hidden lg:col-span-2 lg:flex lg:flex-wrap lg:items-center lg:gap-1.5">
+                      {isSponsored ? (
+                        <span className="inline-flex items-center rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-electric-lime">
+                          Sponsorisé
+                        </span>
+                      ) : null}
                       {listing.is_verified ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-electric-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
                           <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -310,11 +331,11 @@ export default async function ExplorerPage({
                         <span className="text-base font-semibold text-[#111111] tabular-nums">
                           {formatKmfPrice(listing.price_kmf)}
                         </span>
-                      ) : (
+                      ) : !isSponsored ? (
                         <span className="text-sm text-surface-variant-text">
                           {listing.category.name_fr}
                         </span>
-                      )}
+                      ) : null}
                     </div>
 
                     {/* Contact Actions (Mobile 2-col full width / Desktop right aligned) */}

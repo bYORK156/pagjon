@@ -121,6 +121,19 @@ export function formatKmfPrice(amount: number): string {
 }
 
 /**
+ * Returns true if a listing has an active paid/sponsored promotion right now.
+ */
+export function isActivelyFeatured(listing: {
+  is_featured?: boolean | null;
+  featured_until?: string | null;
+}): boolean {
+  if (!listing.is_featured) return false;
+  if (!listing.featured_until) return true;
+  const endTs = new Date(listing.featured_until).getTime();
+  return Number.isFinite(endTs) && endTs > Date.now();
+}
+
+/**
  * Joins CSS class names safely.
  */
 export function cn(...classes: Array<string | false | null | undefined>): string {

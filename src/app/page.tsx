@@ -11,6 +11,7 @@ import {
   Store,
 } from "lucide-react";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
+import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import {
   RevealContactButton,
   SupportWhatsAppButton,
@@ -18,8 +19,9 @@ import {
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ISLANDS } from "@/lib/constants";
+import { getActiveBanner } from "@/lib/queries/banners";
 import { getHomeData } from "@/lib/queries/listings";
-import { cn } from "@/lib/utils";
+import { cn, isActivelyFeatured } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +31,8 @@ const LIME_HIGHLIGHT_CATEGORIES = new Set([
 ]);
 
 export default async function HomePage() {
-  const { categories, recentListings, activityListings, stats, error } =
-    await getHomeData();
+  const [{ categories, recentListings, activityListings, stats, error }, homeBanner] =
+    await Promise.all([getHomeData(), getActiveBanner("home_top")]);
 
   const totalByIsland =
     stats.byIsland.ngazidja +
@@ -118,6 +120,9 @@ export default async function HomePage() {
             </form>
           </div>
         </section>
+
+        {/* Direct-Sold Home Banner (Zero 3rd-party scripts, shown only when active) */}
+        {homeBanner ? <SponsoredBanner banner={homeBanner} /> : null}
 
         {/* KPI Cards + Segmented Island Distribution Bar */}
         <section className="flex flex-col gap-3 md:gap-4" aria-label="Aperçu de l'annuaire">
@@ -341,6 +346,11 @@ export default async function HomePage() {
                             <p className="truncate text-base font-medium text-white">
                               {listing.title}
                             </p>
+                            {isActivelyFeatured(listing) ? (
+                              <span className="shrink-0 rounded-full bg-electric-lime px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
+                                Sponsorisé
+                              </span>
+                            ) : null}
                             {listing.is_verified ? (
                               <BadgeCheck
                                 className="h-4 w-4 shrink-0 text-electric-lime"

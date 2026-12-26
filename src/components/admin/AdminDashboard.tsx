@@ -10,8 +10,10 @@ import {
   Clock,
   Flag,
   LogOut,
+  Megaphone,
   MessageCircle,
   Plus,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -20,14 +22,23 @@ import {
   approveListingAction,
   deleteListingByAdminAction,
   extendListingExpirationAction,
+  markListingClaimedAction,
   quickSeedListingAction,
+  setListingFeaturedAction,
   setListingStatusAction,
   toggleVerifyListingAction,
   updateReportStatusAction,
 } from "@/lib/actions/admin";
+import {
+  createAdBannerAction,
+  deleteAdBannerAction,
+  toggleAdBannerActiveAction,
+} from "@/lib/actions/banners";
 import { ISLANDS } from "@/lib/constants";
-import { cn, displayPhoneNumber } from "@/lib/utils";
+import { cn, displayPhoneNumber, isActivelyFeatured } from "@/lib/utils";
 import type {
+  AdBannerRow,
+  BannerPlacement,
   CategoryRow,
   IslandCode,
   ListingStatus,
@@ -48,6 +59,9 @@ export interface AdminListingItem {
   categoryName: string;
   status: ListingStatus;
   is_verified: boolean;
+  is_featured: boolean;
+  featured_until: string | null;
+  is_claimed: boolean;
   expires_at: string | null;
   views_count: number;
   contact_clicks_count: number;
@@ -69,12 +83,13 @@ export interface AdminReportItem {
 interface AdminDashboardProps {
   listings: AdminListingItem[];
   reports: AdminReportItem[];
+  banners: AdBannerRow[];
   categories: CategoryRow[];
   locations: LocationRow[];
   adminEmail: string;
 }
 
-type AdminTab = "pending" | "reports" | "listings" | "seed";
+type AdminTab = "pending" | "reports" | "listings" | "banners" | "seed";
 
 const REASON_LABELS: Record<ReportReason, string> = {
   faux_numero: "Faux numéro",
@@ -87,6 +102,7 @@ const REASON_LABELS: Record<ReportReason, string> = {
 export function AdminDashboard({
   listings,
   reports,
+  banners,
   categories,
   locations,
   adminEmail,
@@ -128,6 +144,19 @@ export function AdminDashboard({
   const [seedPrice, setSeedPrice] = useState("");
   const [seedWhatsApp, setSeedWhatsApp] = useState(true);
   const [seedVerified, setSeedVerified] = useState(true);
+  const [seedUnclaimed, setSeedUnclaimed] = useState(false);
+
+  // Direct Ad Banner form state
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerTargetUrl, setBannerTargetUrl] = useState("");
+  const [bannerImageUrl, setBannerImageUrl] = useState("");
+  const [bannerPlacement, setBannerPlacement] =
+    useState<BannerPlacement>("home_top");
+  const [bannerCategoryId, setBannerCategoryId] = useState("");
+  const [bannerStartsAt, setBannerStartsAt] = useState("");
+  const [bannerEndsAt, setBannerEndsAt] = useState("");
+  const [bannerActive, setBannerActive] = useState(true);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
 
   const totalVerified = listings.filter((l) => l.is_verified).length;
   const totalContactClicks = listings.reduce(
@@ -169,6 +198,7 @@ export function AdminDashboard({
     formData.set("description", seedDescription);
     formData.set("price_kmf", seedPrice);
     formData.set("is_verified", seedVerified ? "true" : "false");
+    formData.set("is_unclaimed", seedUnclaimed ? "true" : "false");
 
     startTransition(async () => {
       const result = await quickSeedListingAction(formData);
@@ -182,6 +212,42 @@ export function AdminDashboard({
         setSeedLandmark("");
         setSeedDescription("");
         setSeedPrice("");
+        router.refresh();
+      }
+    });
+  }
+
+  function handleCreateBanner(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+
+    const formData = new FormData();
+    formData.set("title", bannerTitle.trim());
+    formData.set("target_url", bannerTargetUrl.trim());
+    formData.set("image_url", bannerImageUrl.trim());
+    formData.set("placement", bannerPlacement);
+    formData.set("category_id", bannerCategoryId);
+    formData.set("starts_at", bannerStartsAt);
+    formData.set("ends_at", bannerEndsAt);
+    formData.set("is_active", bannerActive ? "true" : "false");
+    if (bannerFile) {
+      formData.set("image_file", bannerFile);
+    }
+
+    startTransition(async () => {
+      const result = await createAdBannerAction(formData);
+      setFeedback({
+        type: result.success ? "success" : "error",
+        text: result.message,
+      });
+      if (result.success) {
+        setBannerTitle("");
+        setBannerTargetUrl("");
+        setBannerImageUrl("");
+        setBannerCategoryId("");
+        setBannerStartsAt("");
+        setBannerEndsAt("");
+        setBannerFile(null);
         router.refresh();
       }
     });
@@ -247,6 +313,20 @@ export function AdminDashboard({
               )}
             >
               Fiches ({listings.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "banners"}
+              onClick={() => setTab("banners")}
+              className={cn(
+                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
+                tab === "banners"
+                  ? "bg-electric-lime font-semibold text-charcoal-deep"
+                  : "text-white hover:text-electric-lime",
+              )}
+            >
+              Publicités ({banners.length})
             </button>
             <button
               type="button"
@@ -634,140 +714,526 @@ export function AdminDashboard({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {listings.map((item) => (
-                      <tr
-                        key={item.id}
-                        className={cn(
-                          !item.is_verified && item.status === "published"
-                            ? "bg-soft-lime"
-                            : "bg-white",
-                        )}
-                      >
-                        <td className="px-5 py-4">
-                          <Link
-                            href={`/fiche/${item.slug}`}
-                            className="flex items-center gap-1.5 font-semibold text-[#111111] hover:underline"
+                    <tbody className="divide-y divide-outline-variant">
+                      {listings.map((item) => {
+                        const isSponsored = isActivelyFeatured(item);
+                        return (
+                          <tr
+                            key={item.id}
+                            className={cn(
+                              isSponsored ||
+                                (!item.is_verified &&
+                                  item.status === "published")
+                                ? "bg-soft-lime"
+                                : "bg-white",
+                            )}
                           >
-                            <span>{item.title}</span>
-                            {item.is_verified ? (
-                              <BadgeCheck
-                                className="h-4 w-4 shrink-0 text-whatsapp"
-                                aria-label="Vérifié"
-                              />
-                            ) : null}
-                          </Link>
-                          <p className="text-xs font-medium text-surface-variant-text tabular-nums">
-                            {displayPhoneNumber(item.phone_number)} ·{" "}
-                            {item.status === "pending"
-                              ? "En attente"
-                              : item.status === "rejected"
-                                ? "Refusée"
-                                : item.status === "archived"
-                                  ? "Archivée"
-                                  : "En ligne"}
-                            {item.expires_at
-                              ? ` · Exp. ${new Intl.DateTimeFormat("fr-FR", {
-                                  day: "numeric",
-                                  month: "short",
-                                }).format(new Date(item.expires_at))}`
-                              : ""}
-                          </p>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex rounded-full bg-sky-wash px-2.5 py-0.5 text-xs font-medium">
-                            {item.islandShort} · {item.city}
-                          </span>
-                          <p className="mt-1 text-xs text-surface-variant-text">
-                            {item.categoryName}
-                          </p>
-                        </td>
-                        <td className="px-4 py-4 text-xs font-medium text-surface-variant-text tabular-nums">
-                          {item.views_count} vues · {item.contact_clicks_count} clics
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() =>
-                                runAction(() =>
-                                  toggleVerifyListingAction(
-                                    item.id,
-                                    !item.is_verified,
-                                  ),
-                                )
-                              }
-                              className={cn(
-                                "min-h-11 rounded-full px-4 text-xs font-semibold",
-                                item.is_verified
-                                  ? "border border-outline-variant bg-white text-[#111111]"
-                                  : "bg-electric-lime text-charcoal-deep",
-                              )}
-                            >
-                              {item.is_verified ? "Retirer ✓" : "Vérifier ✓"}
-                            </button>
-
-                            {item.listing_type === "annonce" ? (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() =>
-                                  runAction(() =>
-                                    extendListingExpirationAction(item.id),
-                                  )
-                                }
-                                title="Prolonger de 30 jours"
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                            <td className="px-5 py-4">
+                              <Link
+                                href={`/fiche/${item.slug}`}
+                                className="flex flex-wrap items-center gap-1.5 font-semibold text-[#111111] hover:underline"
                               >
-                                <CalendarClock
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                                <span>+30j</span>
-                              </button>
-                            ) : null}
+                                <span>{item.title}</span>
+                                {item.is_verified ? (
+                                  <BadgeCheck
+                                    className="h-4 w-4 shrink-0 text-whatsapp"
+                                    aria-label="Vérifié"
+                                  />
+                                ) : null}
+                                {isSponsored ? (
+                                  <span className="rounded-full bg-deep-charcoal px-2 py-0.5 text-[11px] font-semibold text-electric-lime">
+                                    Sponsorisé
+                                  </span>
+                                ) : null}
+                                {!item.is_claimed ? (
+                                  <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
+                                    À revendiquer
+                                  </span>
+                                ) : null}
+                              </Link>
+                              <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                                {displayPhoneNumber(item.phone_number)} ·{" "}
+                                {item.status === "pending"
+                                  ? "En attente"
+                                  : item.status === "rejected"
+                                    ? "Refusée"
+                                    : item.status === "archived"
+                                      ? "Archivée"
+                                      : "En ligne"}
+                                {isSponsored && item.featured_until
+                                  ? ` · Sponsor jusqu'au ${new Intl.DateTimeFormat(
+                                      "fr-FR",
+                                      {
+                                        day: "numeric",
+                                        month: "short",
+                                      },
+                                    ).format(new Date(item.featured_until))}`
+                                  : ""}
+                                {item.expires_at
+                                  ? ` · Exp. ${new Intl.DateTimeFormat(
+                                      "fr-FR",
+                                      {
+                                        day: "numeric",
+                                        month: "short",
+                                      },
+                                    ).format(new Date(item.expires_at))}`
+                                  : ""}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4">
+                              <span className="inline-flex rounded-full bg-sky-wash px-2.5 py-0.5 text-xs font-medium">
+                                {item.islandShort} · {item.city}
+                              </span>
+                              <p className="mt-1 text-xs text-surface-variant-text">
+                                {item.categoryName}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4 text-xs font-medium text-surface-variant-text tabular-nums">
+                              {item.views_count} vues ·{" "}
+                              {item.contact_clicks_count} clics
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      toggleVerifyListingAction(
+                                        item.id,
+                                        !item.is_verified,
+                                      ),
+                                    )
+                                  }
+                                  className={cn(
+                                    "min-h-11 rounded-full px-3.5 text-xs font-semibold",
+                                    item.is_verified
+                                      ? "border border-outline-variant bg-white text-[#111111]"
+                                      : "bg-electric-lime text-charcoal-deep",
+                                  )}
+                                >
+                                  {item.is_verified
+                                    ? "Retirer ✓"
+                                    : "Vérifier ✓"}
+                                </button>
 
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() =>
-                                runAction(() =>
-                                  setListingStatusAction(
-                                    item.id,
-                                    item.status === "published"
-                                      ? "archived"
-                                      : "published",
-                                  ),
-                                )
-                              }
-                              className="min-h-11 rounded-full border border-outline-variant bg-white px-4 text-xs font-semibold text-[#111111]"
-                            >
-                              {item.status === "published"
-                                ? "Masquer"
-                                : "Publier"}
-                            </button>
+                                {isSponsored ? (
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      runAction(() =>
+                                        setListingFeaturedAction(item.id, 0),
+                                      )
+                                    }
+                                    className="inline-flex min-h-11 items-center gap-1 rounded-full bg-deep-charcoal px-3 text-xs font-semibold text-electric-lime"
+                                  >
+                                    <Sparkles
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Stop sponsor</span>
+                                  </button>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isPending}
+                                      onClick={() =>
+                                        runAction(() =>
+                                          setListingFeaturedAction(item.id, 30),
+                                        )
+                                      }
+                                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                    >
+                                      <Sparkles
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      <span>+30j</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isPending}
+                                      onClick={() =>
+                                        runAction(() =>
+                                          setListingFeaturedAction(item.id, 90),
+                                        )
+                                      }
+                                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                    >
+                                      <span>+90j</span>
+                                    </button>
+                                  </>
+                                )}
 
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              aria-label="Supprimer la fiche"
-                              onClick={() =>
-                                runAction(() =>
-                                  deleteListingByAdminAction(item.id),
-                                )
-                              }
-                              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-error-red bg-white text-error-red"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
+                                {!item.is_claimed ? (
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      runAction(() =>
+                                        markListingClaimedAction(item.id, true),
+                                      )
+                                    }
+                                    className="min-h-11 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                  >
+                                    Revendiquée
+                                  </button>
+                                ) : null}
+
+                                {item.listing_type === "annonce" ? (
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      runAction(() =>
+                                        extendListingExpirationAction(item.id),
+                                      )
+                                    }
+                                    title="Prolonger l'annonce de 30 jours"
+                                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                  >
+                                    <CalendarClock
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Exp +30j</span>
+                                  </button>
+                                ) : null}
+
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      setListingStatusAction(
+                                        item.id,
+                                        item.status === "published"
+                                          ? "archived"
+                                          : "published",
+                                      ),
+                                    )
+                                  }
+                                  className="min-h-11 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111]"
+                                >
+                                  {item.status === "published"
+                                    ? "Masquer"
+                                    : "Publier"}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  aria-label="Supprimer la fiche"
+                                  onClick={() =>
+                                    runAction(() =>
+                                      deleteListingByAdminAction(item.id),
+                                    )
+                                  }
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-error-red bg-white text-error-red"
+                                >
+                                  <Trash2
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
                 </table>
               </div>
+            </>
+          ) : null}
+
+          {tab === "banners" ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                  Bannières publicitaires directes ({banners.length})
+                </h1>
+                <span className="rounded-full bg-soft-lime px-3 py-1 text-xs font-semibold text-charcoal-deep">
+                  Zéro script tiers · Suivi des clics
+                </span>
+              </div>
+
+              {/* Create Banner Form */}
+              <form
+                onSubmit={handleCreateBanner}
+                className="grid grid-cols-1 gap-4 rounded-[24px] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="banner-title" className="text-sm font-medium">
+                    Titre annonceur *
+                  </label>
+                  <input
+                    id="banner-title"
+                    type="text"
+                    required
+                    value={bannerTitle}
+                    onChange={(e) => setBannerTitle(e.target.value)}
+                    placeholder="Ex : Partenaire Fondateur — Transit Comores"
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-target-url"
+                    className="text-sm font-medium"
+                  >
+                    URL de destination *
+                  </label>
+                  <input
+                    id="banner-target-url"
+                    type="text"
+                    required
+                    value={bannerTargetUrl}
+                    onChange={(e) => setBannerTargetUrl(e.target.value)}
+                    placeholder="https://... ou /fiche/..."
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-placement"
+                    className="text-sm font-medium"
+                  >
+                    Emplacement *
+                  </label>
+                  <select
+                    id="banner-placement"
+                    value={bannerPlacement}
+                    onChange={(e) =>
+                      setBannerPlacement(e.target.value as BannerPlacement)
+                    }
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  >
+                    <option value="home_top">Accueil (home_top)</option>
+                    <option value="category_top">
+                      Explorer / Catégorie (category_top)
+                    </option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-category"
+                    className="text-sm font-medium"
+                  >
+                    Catégorie ciblée (optionnel, pour category_top)
+                  </label>
+                  <select
+                    id="banner-category"
+                    value={bannerCategoryId}
+                    disabled={bannerPlacement !== "category_top"}
+                    onChange={(e) => setBannerCategoryId(e.target.value)}
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base disabled:opacity-50"
+                  >
+                    <option value="">Toutes les catégories</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {c.name_fr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-image-file"
+                    className="text-sm font-medium"
+                  >
+                    Image bannière (WebP/JPEG/PNG, max 250 Ko)
+                  </label>
+                  <input
+                    id="banner-image-file"
+                    type="file"
+                    accept="image/webp,image/jpeg,image/png"
+                    onChange={(e) =>
+                      setBannerFile(e.target.files?.[0] ?? null)
+                    }
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 py-2.5 text-sm"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-image-url"
+                    className="text-sm font-medium"
+                  >
+                    Ou URL d&apos;image directe (si pas de fichier)
+                  </label>
+                  <input
+                    id="banner-image-url"
+                    type="text"
+                    value={bannerImageUrl}
+                    onChange={(e) => setBannerImageUrl(e.target.value)}
+                    placeholder="https://...supabase.co/... ou /..."
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-starts-at"
+                    className="text-sm font-medium"
+                  >
+                    Début d&apos;affichage (optionnel)
+                  </label>
+                  <input
+                    id="banner-starts-at"
+                    type="date"
+                    value={bannerStartsAt}
+                    onChange={(e) => setBannerStartsAt(e.target.value)}
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="banner-ends-at"
+                    className="text-sm font-medium"
+                  >
+                    Fin d&apos;affichage (optionnel)
+                  </label>
+                  <input
+                    id="banner-ends-at"
+                    type="date"
+                    value={bannerEndsAt}
+                    onChange={(e) => setBannerEndsAt(e.target.value)}
+                    className="min-h-12 rounded-2xl border border-outline-variant bg-ice-blue px-4 text-base"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-soft-lime px-4">
+                    <input
+                      type="checkbox"
+                      checked={bannerActive}
+                      onChange={(e) => setBannerActive(e.target.checked)}
+                      className="h-4 w-4 accent-deep-charcoal"
+                    />
+                    <span className="text-sm font-semibold">
+                      Active immédiatement
+                    </span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={isPending}
+                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-lime px-7 text-base font-semibold text-charcoal-deep"
+                  >
+                    <Megaphone className="h-4 w-4" aria-hidden="true" />
+                    <span>Ajouter la bannière</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Existing Banners Table */}
+              {banners.length === 0 ? (
+                <div className="rounded-[24px] bg-charcoal-surface p-8 text-center text-base text-dark-surface-variant-text">
+                  Aucune bannière configurée pour le moment.
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
+                  <table className="w-full min-w-[700px] border-collapse text-left">
+                    <thead className="border-b border-outline-variant bg-ice-blue">
+                      <tr>
+                        <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Bannière
+                        </th>
+                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Emplacement
+                        </th>
+                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                          Clics
+                        </th>
+                        <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {banners.map((banner) => {
+                        const catName = banner.category_id
+                          ? categories.find((c) => c.id === banner.category_id)
+                              ?.name_fr
+                          : null;
+                        return (
+                          <tr key={banner.id}>
+                            <td className="px-5 py-4">
+                              <p className="font-semibold text-[#111111]">
+                                {banner.title}
+                              </p>
+                              <p className="truncate text-xs text-surface-variant-text">
+                                {banner.target_url}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4">
+                              <span className="inline-flex rounded-full bg-sky-wash px-2.5 py-0.5 text-xs font-medium">
+                                {banner.placement}
+                                {catName ? ` · ${catName}` : ""}
+                              </span>
+                              <p className="mt-1 text-xs font-medium text-surface-variant-text">
+                                {banner.is_active ? "Active" : "En pause"}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4 text-sm font-semibold text-[#111111] tabular-nums">
+                              {banner.clicks_count} clic
+                              {banner.clicks_count > 1 ? "s" : ""}
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      toggleAdBannerActiveAction(
+                                        banner.id,
+                                        !banner.is_active,
+                                      ),
+                                    )
+                                  }
+                                  className={cn(
+                                    "min-h-11 rounded-full px-4 text-xs font-semibold",
+                                    banner.is_active
+                                      ? "border border-outline-variant bg-white text-[#111111]"
+                                      : "bg-electric-lime text-charcoal-deep",
+                                  )}
+                                >
+                                  {banner.is_active ? "Mettre en pause" : "Activer"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  aria-label="Supprimer la bannière"
+                                  onClick={() =>
+                                    runAction(() =>
+                                      deleteAdBannerAction(banner.id),
+                                    )
+                                  }
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-error-red bg-white text-error-red"
+                                >
+                                  <Trash2
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </>
           ) : null}
 
@@ -959,6 +1425,22 @@ export function AdminDashboard({
                     />
                     <span className="text-sm font-semibold">
                       Marquer Vérifié ✓
+                    </span>
+                  </label>
+
+                  <label
+                    htmlFor="seed-unclaimed"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-ice-blue px-4"
+                  >
+                    <input
+                      id="seed-unclaimed"
+                      type="checkbox"
+                      checked={seedUnclaimed}
+                      onChange={(e) => setSeedUnclaimed(e.target.checked)}
+                      className="h-4 w-4 accent-deep-charcoal"
+                    />
+                    <span className="text-sm font-medium">
+                      Fiche créée par l&apos;équipe / à revendiquer
                     </span>
                   </label>
 

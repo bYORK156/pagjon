@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isActivelyFeatured } from "@/lib/utils";
 import type {
   CategoryRow,
   IslandCode,
@@ -39,7 +40,32 @@ export interface ExplorerData {
   error: string | null;
 }
 
-const LISTING_PROJECTION = `
+const LISTING_PROJECTION_P3 = `
+  id,
+  slug,
+  listing_type,
+  category_id,
+  title,
+  description,
+  price_kmf,
+  location_id,
+  landmark,
+  has_whatsapp,
+  contact_name,
+  image_urls,
+  audio_url,
+  status,
+  is_verified,
+  is_featured,
+  featured_until,
+  is_claimed,
+  views_count,
+  contact_clicks_count,
+  created_at,
+  updated_at
+`;
+
+const LISTING_PROJECTION_BASE = `
   id,
   slug,
   listing_type,
@@ -77,11 +103,18 @@ interface RawListingRow {
   audio_url: string | null;
   status: "pending" | "published" | "archived" | "rejected";
   is_verified: boolean;
+  is_featured?: boolean;
+  featured_until?: string | null;
+  is_claimed?: boolean;
   expires_at?: string | null;
   views_count: number;
   contact_clicks_count: number;
   created_at: string;
   updated_at: string;
+}
+
+function isMissingColumnError(err: { code?: string } | null | undefined): boolean {
+  return Boolean(err && (err.code === "42703" || err.code === "PGRST204"));
 }
 
 function hydrateListings(
@@ -100,6 +133,9 @@ function hydrateListings(
     return [
       {
         ...row,
+        is_featured: Boolean(row.is_featured),
+        featured_until: row.featured_until ?? null,
+        is_claimed: row.is_claimed ?? true,
         expires_at: row.expires_at ?? null,
         category: {
           id: category.id,
@@ -164,7 +200,7 @@ export async function getHomeData(): Promise<HomeData> {
   try {
     const supabase = await createClient();
 
-    const [categoriesRes, locationsRes, recentRes, rpcStatsRes] =
+    const [categoriesRes, locationsRes, initialRecentRes, rpcStatsRes] =
       await Promise.all([
         supabase
           .from("categories")
@@ -177,13 +213,27 @@ export async function getHomeData(): Promise<HomeData> {
           .select("id, island, island_label, city, slug"),
         supabase
           .from("public_listings")
-          .select(LISTING_PROJECTION)
+          .select(LISTING_PROJECTION_P3)
           .order("created_at", { ascending: false })
           .limit(15),
         supabase.rpc("get_home_stats"),
       ]);
 
-    if (categoriesRes.error || locationsRes.error || recentRes.error) {
+    let recentData: RawListingRow[] | null =
+      initialRecentRes.data as RawListingRow[] | null;
+    let recentError = initialRecentRes.error;
+
+    if (isMissingColumnError(recentError)) {
+      const fallback = await supabase
+        .from("public_listings")
+        .select(LISTING_PROJECTION_BASE)
+        .order("created_at", { ascending: false })
+        .limit(15);
+      recentData = fallback.data as RawListingRow[] | null;
+      recentError = fallback.error;
+    }
+
+    if (categoriesRes.error || locationsRes.error || recentError) {
       return {
         categories: categoriesRes.data ?? [],
         recentListings: [],
@@ -198,12 +248,11 @@ export async function getHomeData(): Promise<HomeData> {
     const locationMap = new Map(locations.map((l) => [l.id, l]));
 
     const recentListings = hydrateListings(
-      (recentRes.data ?? []) as RawListingRow[],
+      recentData ?? [],
       categories,
       locations,
     );
 
-    // Prefer the single-query SQL aggregation RPC; fall back gracefully before P1 SQL migration
     let stats = !rpcStatsRes.error ? parseRpcHomeStats(rpcStatsRes.data) : null;
 
     if (!stats) {
@@ -239,7 +288,6 @@ export async function getHomeData(): Promise<HomeData> {
       }
     }
 
-    // Highlight verified pros, mutual-aid, and diaspora items in the Steel Blue inset feed
     const activityListings = recentListings
       .filter(
         (item) =>
@@ -301,74 +349,87 @@ export async function searchListings(
     const categories = (categoriesRes.data ?? []) as CategoryRow[];
     const locations = (locationsRes.data ?? []) as LocationRow[];
 
-    let query = supabase
-      .from("public_listings")
-      .select(LISTING_PROJECTION)
-      .order("is_verified", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(60);
+    const buildQuery = (projection: string, withFeaturedOrder: boolean) => {
+      let query = supabase.from("public_listings").select(projection);
 
-    if (filters.type) {
-      query = query.eq("listing_type", filters.type);
-    }
-
-    if (filters.verified) {
-      query = query.eq("is_verified", true);
-    }
-
-    if (filters.category) {
-      const cat = categories.find((c) => c.slug === filters.category);
-      if (!cat) {
-        return { listings: [], categories, locations, error: null };
+      if (withFeaturedOrder) {
+        query = query.order("is_featured", { ascending: false });
       }
-      query = query.eq("category_id", cat.id);
-    }
+      query = query
+        .order("is_verified", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(60);
 
-    if (filters.city) {
-      const selectedCity = locations.find((l) => l.slug === filters.city);
-      if (!selectedCity) {
-        return { listings: [], categories, locations, error: null };
+      if (filters.type) {
+        query = query.eq("listing_type", filters.type);
       }
-      if (filters.island && selectedCity.island !== filters.island) {
-        return { listings: [], categories, locations, error: null };
+
+      if (filters.verified) {
+        query = query.eq("is_verified", true);
       }
-      query = query.eq("location_id", selectedCity.id);
-    } else if (filters.island) {
-      const matchingLocationIds = locations
-        .filter((l) => l.island === filters.island)
-        .map((l) => l.id);
 
-      if (matchingLocationIds.length === 0) {
-        return { listings: [], categories, locations, error: null };
+      if (filters.category) {
+        const cat = categories.find((c) => c.slug === filters.category);
+        if (!cat) return null;
+        query = query.eq("category_id", cat.id);
       }
-      query = query.in("location_id", matchingLocationIds);
-    }
 
-    if (filters.q) {
-      const cleaned = sanitizeSearchTerm(filters.q);
-      if (cleaned.length > 0) {
-        const normalizedQ = normalizeForMatch(cleaned);
-        const cityMatchedIds = locations
-          .filter(
-            (l) =>
-              normalizeForMatch(l.city).includes(normalizedQ) ||
-              normalizeForMatch(l.island_label).includes(normalizedQ),
-          )
-          .map((l) => l.id);
-
-        const orClauses = [
-          `title.ilike.%${cleaned}%`,
-          `description.ilike.%${cleaned}%`,
-          `landmark.ilike.%${cleaned}%`,
-        ];
-        if (cityMatchedIds.length > 0) {
-          orClauses.push(`location_id.in.(${cityMatchedIds.join(",")})`);
+      if (filters.city) {
+        const selectedCity = locations.find((l) => l.slug === filters.city);
+        if (!selectedCity) return null;
+        if (filters.island && selectedCity.island !== filters.island) {
+          return null;
         }
-        query = query.or(orClauses.join(","));
+        query = query.eq("location_id", selectedCity.id);
+      } else if (filters.island) {
+        const matchingLocationIds = locations
+          .filter((l) => l.island === filters.island)
+          .map((l) => l.id);
+        if (matchingLocationIds.length === 0) return null;
+        query = query.in("location_id", matchingLocationIds);
       }
+
+      if (filters.q) {
+        const cleaned = sanitizeSearchTerm(filters.q);
+        if (cleaned.length > 0) {
+          const normalizedQ = normalizeForMatch(cleaned);
+          const cityMatchedIds = locations
+            .filter(
+              (l) =>
+                normalizeForMatch(l.city).includes(normalizedQ) ||
+                normalizeForMatch(l.island_label).includes(normalizedQ),
+            )
+            .map((l) => l.id);
+
+          const orClauses = [
+            `title.ilike.%${cleaned}%`,
+            `description.ilike.%${cleaned}%`,
+            `landmark.ilike.%${cleaned}%`,
+          ];
+          if (cityMatchedIds.length > 0) {
+            orClauses.push(`location_id.in.(${cityMatchedIds.join(",")})`);
+          }
+          query = query.or(orClauses.join(","));
+        }
+      }
+
+      return query;
+    };
+
+    const primaryQuery = buildQuery(LISTING_PROJECTION_P3, true);
+    if (!primaryQuery) {
+      return { listings: [], categories, locations, error: null };
     }
 
-    const { data, error } = await query;
+    let { data, error } = await primaryQuery;
+
+    if (isMissingColumnError(error)) {
+      const fallbackQuery = buildQuery(LISTING_PROJECTION_BASE, false);
+      if (!fallbackQuery) {
+        return { listings: [], categories, locations, error: null };
+      }
+      ({ data, error } = await fallbackQuery);
+    }
 
     if (error) {
       return {
@@ -379,11 +440,27 @@ export async function searchListings(
       };
     }
 
-    const listings = hydrateListings(
-      (data ?? []) as RawListingRow[],
+    const hydrated = hydrateListings(
+      (data ?? []) as unknown as RawListingRow[],
       categories,
       locations,
     );
+
+    // Promote only ACTIVELY sponsored listings (`featured_until IS NULL OR > NOW()`) to the top,
+    // then preserve normal sort (verified first, then newest)
+    const listings = [...hydrated].sort((a, b) => {
+      const aFeatured = isActivelyFeatured(a) ? 1 : 0;
+      const bFeatured = isActivelyFeatured(b) ? 1 : 0;
+      if (aFeatured !== bFeatured) return bFeatured - aFeatured;
+
+      const aVerified = a.is_verified ? 1 : 0;
+      const bVerified = b.is_verified ? 1 : 0;
+      if (aVerified !== bVerified) return bVerified - aVerified;
+
+      return (
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    });
 
     return {
       listings,
@@ -407,10 +484,10 @@ export async function getListingBySlug(
   try {
     const supabase = await createClient();
 
-    const [listingRes, categoriesRes, locationsRes] = await Promise.all([
+    const [initialListingRes, categoriesRes, locationsRes] = await Promise.all([
       supabase
         .from("public_listings")
-        .select(LISTING_PROJECTION)
+        .select(LISTING_PROJECTION_P3)
         .eq("slug", slug)
         .maybeSingle(),
       supabase
@@ -423,17 +500,26 @@ export async function getListingBySlug(
         .select("id, island, island_label, city, slug"),
     ]);
 
-    if (listingRes.error || !listingRes.data) {
+    let listingData = initialListingRes.data as RawListingRow | null;
+    let listingError = initialListingRes.error;
+
+    if (isMissingColumnError(listingError)) {
+      const fallback = await supabase
+        .from("public_listings")
+        .select(LISTING_PROJECTION_BASE)
+        .eq("slug", slug)
+        .maybeSingle();
+      listingData = fallback.data as RawListingRow | null;
+      listingError = fallback.error;
+    }
+
+    if (listingError || !listingData) {
       return null;
     }
 
     const categories = (categoriesRes.data ?? []) as CategoryRow[];
     const locations = (locationsRes.data ?? []) as LocationRow[];
-    const hydrated = hydrateListings(
-      [listingRes.data as RawListingRow],
-      categories,
-      locations,
-    );
+    const hydrated = hydrateListings([listingData], categories, locations);
 
     return hydrated[0] ?? null;
   } catch {
