@@ -63,6 +63,7 @@ export type ListingRow = {
   edit_token: string;
   status: ListingStatus;
   is_verified: boolean;
+  expires_at: string | null;
   views_count: number;
   contact_clicks_count: number;
   created_at: string;
@@ -128,6 +129,7 @@ export interface Database {
           edit_token: string;
           status?: ListingStatus;
           is_verified?: boolean;
+          expires_at?: string | null;
           views_count?: number;
           contact_clicks_count?: number;
           created_at?: string;
@@ -204,6 +206,10 @@ export interface Database {
       increment_listing_view: {
         Args: { p_listing_id: string };
         Returns: undefined;
+      };
+      get_home_stats: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
     };
     Enums: Record<string, never>;

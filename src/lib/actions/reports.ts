@@ -52,15 +52,33 @@ export async function submitReportAction(input: {
   try {
     const admin = createAdminClient();
 
-    // Verify target listing exists and is publicly visible before recording a report
-    const { data: target } = await admin
+    // Verify target listing exists, is publicly visible, and is not expired
+    let { data: target, error: targetErr } = await admin
       .from("listings")
-      .select("id")
+      .select("id, expires_at")
       .eq("id", parsed.data.listingId)
       .eq("status", "published")
       .maybeSingle();
 
-    if (!target) {
+    if (
+      targetErr &&
+      (targetErr.code === "42703" || targetErr.code === "PGRST204")
+    ) {
+      const fallback = await admin
+        .from("listings")
+        .select("id")
+        .eq("id", parsed.data.listingId)
+        .eq("status", "published")
+        .maybeSingle();
+      target = fallback.data ? { ...fallback.data, expires_at: null } : null;
+      targetErr = fallback.error;
+    }
+
+    if (
+      targetErr ||
+      !target ||
+      (target.expires_at && new Date(target.expires_at).getTime() <= Date.now())
+    ) {
       return {
         success: false,
         message: "Cette fiche n'est plus disponible.",

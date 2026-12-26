@@ -59,17 +59,36 @@ export async function revealListingContactAction(input: {
 
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin
+    let { data, error } = await admin
       .from("listings")
-      .select("id, slug, title, phone_number, has_whatsapp")
+      .select("id, slug, title, phone_number, has_whatsapp, expires_at")
       .eq("id", parsed.data.listingId)
       .eq("status", "published")
       .maybeSingle();
+
+    // Zero-downtime fallback before P1 SQL migration (`expires_at`)
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      const fallback = await admin
+        .from("listings")
+        .select("id, slug, title, phone_number, has_whatsapp")
+        .eq("id", parsed.data.listingId)
+        .eq("status", "published")
+        .maybeSingle();
+      data = fallback.data ? { ...fallback.data, expires_at: null } : null;
+      error = fallback.error;
+    }
 
     if (error || !data) {
       return {
         success: false,
         error: "Cette fiche n'est plus disponible.",
+      };
+    }
+
+    if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) {
+      return {
+        success: false,
+        error: "Cette annonce a expiré.",
       };
     }
 
