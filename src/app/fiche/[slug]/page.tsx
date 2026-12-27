@@ -11,11 +11,18 @@ import {
   ListingPhoneRevealBadge,
 } from "@/components/listing/RevealContactActions";
 import { ShareListingButton } from "@/components/listing/ShareListingButton";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { trackListingViewAction } from "@/lib/actions/metrics";
 import { getSiteUrl, ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
-import { formatKmfPrice, isActivelyFeatured } from "@/lib/utils";
+import {
+  cn,
+  formatKmfPrice,
+  getIslandBadgeWashClass,
+  isActivelyFeatured,
+} from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -107,9 +114,11 @@ export default async function ListingDetailPage({
 
   return (
     <ListingContactProvider listingId={listing.id}>
-      <div className="flex min-h-screen flex-col bg-surface-canvas pb-28 lg:pb-12">
-        {/* Contextual Header (Stitch Mobile + Desktop Parity) */}
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
+      <div className="flex min-h-screen flex-col bg-surface-canvas pb-20 lg:pb-0">
+        <SiteHeader activeTab="pro" />
+
+        {/* Contextual Sub-Bar (Retour + Partager) */}
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
           <Link
             href="/explorer"
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft md:px-5"
@@ -129,7 +138,7 @@ export default async function ListingDetailPage({
             url={canonicalUrl}
             label="Partager"
           />
-        </header>
+        </div>
 
         <main
           id="main-content"
@@ -225,7 +234,12 @@ export default async function ListingDetailPage({
                     PRO VÉRIFIÉ
                   </span>
                 ) : null}
-                <span className="rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold",
+                    getIslandBadgeWashClass(listing.location.island),
+                  )}
+                >
                   {listing.category.name_fr} · {islandShort}
                 </span>
               </div>
@@ -327,8 +341,10 @@ export default async function ListingDetailPage({
           </aside>
         </main>
 
+        <SiteFooter />
+
         {/* Mobile Sticky Bottom Action Bar (Stitch signature — 1-click anti-scraping) */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-white p-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-white p-3 lg:hidden">
           <ListingContactButtons
             hasWhatsApp={listing.has_whatsapp}
             variant="mobile-sticky"

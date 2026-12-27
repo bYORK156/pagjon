@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { VoiceRecorder } from "@/components/publish/VoiceRecorder";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomAppIcon, PajkomLogo } from "@/components/ui/PajkomLogo";
+import { PajkomAppIcon } from "@/components/ui/PajkomLogo";
 import {
   deleteListingAction,
   renewListingExpirationAction,
@@ -163,15 +165,13 @@ export function ManageListingForm({
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
-      {/* Header matching Stitch GererFicheDesktop */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link
-          href="/"
-          aria-label="Pajkom — Retour à l'accueil"
-          className="inline-flex min-h-12 shrink-0 items-center"
-        >
-          <PajkomLogo />
-        </Link>
+      <SiteHeader activeTab="none" />
+
+      {/* Sub-bar matching Stitch GererFicheDesktop */}
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
+        <span className="text-base font-semibold text-[#111111]">
+          Gestion autonome de ma fiche
+        </span>
 
         <div className="flex items-center gap-2">
           <span
@@ -193,7 +193,7 @@ export function ManageListingForm({
             </Link>
           ) : null}
         </div>
-      </header>
+      </div>
 
       <main
         id="main-content"
@@ -462,6 +462,8 @@ export function ManageListingForm({
           </aside>
         </form>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

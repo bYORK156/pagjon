@@ -11,7 +11,12 @@ import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { ISLANDS } from "@/lib/constants";
 import { getActiveBanner } from "@/lib/queries/banners";
 import { searchListings } from "@/lib/queries/listings";
-import { cn, formatKmfPrice, isActivelyFeatured } from "@/lib/utils";
+import {
+  cn,
+  formatKmfPrice,
+  getIslandBadgeWashClass,
+  isActivelyFeatured,
+} from "@/lib/utils";
 import type { IslandCode, ListingType } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +75,12 @@ export default async function ExplorerPage({
     verified,
   });
 
-  const activeTab: NavTab = type ?? "explorer";
+  const activeTab: NavTab =
+    type === "annonce"
+      ? "annonce"
+      : type === "entraide"
+        ? "entraide"
+        : "pro";
   const islandLabel = island
     ? ISLANDS.find((i) => i.code === island)?.shortLabel
     : null;
@@ -132,6 +142,7 @@ export default async function ExplorerPage({
 
         {/* Search & Filter Pills */}
         <ExplorerFilters
+          key={q}
           categories={categories}
           locations={locations}
           initialQ={q}
@@ -257,7 +268,12 @@ export default async function ExplorerPage({
                                 PRO VÉRIFIÉ
                               </span>
                             ) : null}
-                            <span className="rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                            <span
+                              className={cn(
+                                "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                getIslandBadgeWashClass(listing.location.island),
+                              )}
+                            >
                               {islandShort}
                             </span>
                           </div>
@@ -282,9 +298,14 @@ export default async function ExplorerPage({
                       </div>
                     </Link>
 
-                    {/* Desktop Island Column (Bleu Drapeau) */}
+                    {/* Desktop Island Column (Comoros Flag Radiant Wash) */}
                     <div className="hidden lg:col-span-1 lg:block">
-                      <span className="inline-flex rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-3 py-1 text-xs font-semibold",
+                          getIslandBadgeWashClass(listing.location.island),
+                        )}
+                      >
                         {islandShort}
                       </span>
                     </div>

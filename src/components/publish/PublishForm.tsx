@@ -3,6 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { CategoryIcon, shortCategoryLabel } from "@/components/CategoryIcon";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SupportWhatsAppButton } from "@/components/listing/RevealContactActions";
 import { ImageUploader } from "@/components/publish/ImageUploader";
 import { PublishSuccess } from "@/components/publish/PublishSuccess";
@@ -156,8 +158,10 @@ export function PublishForm({
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
-      {/* Header matching Stitch PublierExpress & PublierExpressDesktop */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
+      <SiteHeader activeTab="none" />
+
+      {/* Sub-bar matching Stitch PublierExpress & PublierExpressDesktop */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
         <Link
           href="/"
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft md:px-5"
@@ -202,7 +206,7 @@ export function PublishForm({
         <span className="rounded-full bg-sun-gold-soft px-3.5 py-1.5 text-xs font-semibold text-charcoal-deep">
           100% Gratuit
         </span>
-      </header>
+      </div>
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
         <form
@@ -642,6 +646,8 @@ export function PublishForm({
           </aside>
         </form>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

@@ -134,6 +134,23 @@ export function isActivelyFeatured(listing: {
 }
 
 /**
+ * Returns the Comoros-flag radiant gradient wash class for an island code or short label.
+ */
+export function getIslandBadgeWashClass(islandOrLabel: string): string {
+  const normalized = islandOrLabel.trim().toLowerCase();
+  if (normalized.includes("ngazidja") || normalized.includes("grande comore")) {
+    return "ngazidja-yellow-wash text-[#111111]";
+  }
+  if (normalized.includes("ndzuwani") || normalized.includes("anjouan")) {
+    return "ndzuwani-red-wash text-[#111111]";
+  }
+  if (normalized.includes("mwali") || normalized.includes("mohéli") || normalized.includes("moheli")) {
+    return "mwali-blue-wash text-[#111111]";
+  }
+  return "bg-surface-variant text-surface-variant-text";
+}
+
+/**
  * Joins CSS class names safely.
  */
 export function cn(...classes: Array<string | false | null | undefined>): string {

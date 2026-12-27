@@ -74,6 +74,22 @@
   background: radial-gradient(circle at 20% 0%, #d9f99d 0%, #d4facb 35%, #ebffe5 75%);
 }
 
+.annonce-moment-card {
+  background: linear-gradient(100deg, #1b3620 0%, #214026 62%, #6e7614 82%, #ffd100 100%);
+}
+
+.ngazidja-yellow-wash {
+  background: radial-gradient(ellipse at 50% 45%, #ffe066 0%, #fff0a8 50%, #fff9dc 100%);
+}
+
+.ndzuwani-red-wash {
+  background: radial-gradient(ellipse at 50% 45%, #f79aa8 0%, #fcc8d0 50%, #ffe8ec 100%);
+}
+
+.mwali-blue-wash {
+  background: radial-gradient(ellipse at 50% 45%, #9ac4f8 0%, #c8e0fc 50%, #e8f3ff 100%);
+}
+
 @font-face {
   font-family: "Material Symbols Outlined";
   font-style: normal;
