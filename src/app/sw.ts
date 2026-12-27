@@ -9,12 +9,11 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-const STATIC_CACHE = "pajkom-static-v2";
-const PAGES_CACHE = "pajkom-pages-v2";
-const FONTS_CACHE = "pajkom-fonts-v1";
+const STATIC_CACHE = "pajkom-static-v3";
+const PAGES_CACHE = "pajkom-pages-v3";
 
 const runtimeCaching: RuntimeCaching[] = [
-  // Assets statiques (JS, CSS, icônes, logo, polices) : CacheFirst
+  // Assets statiques (JS, CSS, icônes, logo, polices auto-hébergées) : CacheFirst
   {
     matcher: ({ request, sameOrigin, url }) =>
       sameOrigin &&
@@ -24,6 +23,7 @@ const runtimeCaching: RuntimeCaching[] = [
         request.destination === "image" ||
         url.pathname.startsWith("/_next/static/") ||
         url.pathname.startsWith("/icons/") ||
+        url.pathname.startsWith("/fonts/") ||
         url.pathname.startsWith("/images/")),
     handler: new CacheFirst({
       cacheName: STATIC_CACHE,
@@ -31,22 +31,6 @@ const runtimeCaching: RuntimeCaching[] = [
         new ExpirationPlugin({
           maxEntries: 80,
           maxAgeSeconds: 30 * 24 * 60 * 60, // 30 jours
-          maxAgeFrom: "last-used",
-        }),
-      ],
-    }),
-  },
-  // Google Fonts (Material Symbols Outlined) : CacheFirst pour fonctionnement hors-ligne
-  {
-    matcher: ({ url }) =>
-      url.origin === "https://fonts.googleapis.com" ||
-      url.origin === "https://fonts.gstatic.com",
-    handler: new CacheFirst({
-      cacheName: FONTS_CACHE,
-      plugins: [
-        new ExpirationPlugin({
-          maxEntries: 20,
-          maxAgeSeconds: 90 * 24 * 60 * 60, // 90 jours
           maxAgeFrom: "last-used",
         }),
       ],

@@ -7,7 +7,10 @@ const withSerwist = withSerwistInit({
   swDest: "public/sw.js",
   disable: process.env.NODE_ENV === "development",
   reloadOnOnline: false,
-  additionalPrecacheEntries: [{ url: "/offline", revision: "3" }],
+  additionalPrecacheEntries: [
+    { url: "/offline", revision: "4" },
+    { url: "/fonts/material-symbols-outlined.woff2", revision: "1" },
+  ],
 });
 
 const DEFAULT_SUPABASE_ORIGIN = "https://npxrubwnnhqttevbuitl.supabase.co";
@@ -28,10 +31,10 @@ const isProd = process.env.NODE_ENV === "production";
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin}`,
   `media-src 'self' blob: ${supabaseOrigin}`,
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -122,6 +125,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/icons/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/fonts/:path*",
         headers: [
           {
             key: "Cache-Control",

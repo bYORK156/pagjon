@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { RetryButton } from "@/components/pwa/RetryButton";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import { COMOROS_EMERGENCY_CONTACTS } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -14,21 +15,23 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <div className="hero-wash flex min-h-screen flex-col">
-      {/* Stitch Header */}
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
+      <SiteHeader activeTab="none" />
+
+      {/* Offline Status Sub-bar */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-1 md:px-6">
         <Link
           href="/"
-          aria-label="Pajkom — Retour à l'accueil"
-          className="inline-flex min-h-12 shrink-0 items-center"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft"
         >
-          <PajkomLogo />
+          <MaterialIcon name="arrow_back" className="text-[18px]" />
+          <span>Retour à l&apos;accueil</span>
         </Link>
 
         <span className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-warning px-4 py-1.5 text-xs font-semibold text-charcoal-deep">
           <MaterialIcon name="cloud_off" className="text-[18px]" />
-          <span>Hors-ligne</span>
+          <span>Hors-ligne &amp; Urgences 17/18</span>
         </span>
-      </header>
+      </div>
 
       <main
         id="main-content"
@@ -118,6 +121,8 @@ export default function OfflinePage() {
           </ul>
         </section>
       </main>
+
+      <SiteFooter activeLink="urgences" />
     </div>
   );
 }

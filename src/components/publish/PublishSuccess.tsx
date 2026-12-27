@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomAppIcon, PajkomLogo } from "@/components/ui/PajkomLogo";
+import { PajkomAppIcon } from "@/components/ui/PajkomLogo";
 import type { PublishedListingSummary } from "@/lib/actions/listings";
 import { buildWhatsAppUrl, displayPhoneNumber } from "@/lib/utils";
 
@@ -45,16 +47,10 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
-      {/* Header matching Stitch ConfirmationPublicationDesktop */}
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link
-          href="/"
-          aria-label="Pajkom — Retour à l'accueil"
-          className="inline-flex min-h-12 shrink-0 items-center"
-        >
-          <PajkomLogo />
-        </Link>
+      <SiteHeader activeTab="none" />
 
+      {/* Sub-bar matching Stitch ConfirmationPublicationDesktop */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
         <Link
           href="/explorer"
           className="inline-flex min-h-12 items-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft md:px-5"
@@ -63,7 +59,11 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
           <span className="hidden sm:inline">Retour à l&apos;annuaire</span>
           <span className="sm:hidden">Annuaire</span>
         </Link>
-      </header>
+
+        <span className="rounded-full bg-sun-gold-soft px-3.5 py-1.5 text-xs font-semibold text-charcoal-deep">
+          Confirmation de publication
+        </span>
+      </div>
 
       <main
         id="main-content"
@@ -243,6 +243,8 @@ export function PublishSuccess({ listing, siteUrl }: PublishSuccessProps) {
           </div>
         </aside>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

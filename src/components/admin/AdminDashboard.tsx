@@ -3,8 +3,9 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import {
   adminSignOutAction,
   approveListingAction,
@@ -23,7 +24,12 @@ import {
   toggleAdBannerActiveAction,
 } from "@/lib/actions/banners";
 import { ISLANDS } from "@/lib/constants";
-import { cn, displayPhoneNumber, isActivelyFeatured } from "@/lib/utils";
+import {
+  cn,
+  displayPhoneNumber,
+  getIslandBadgeWashClass,
+  isActivelyFeatured,
+} from "@/lib/utils";
 import type {
   AdBannerRow,
   BannerPlacement,
@@ -243,18 +249,18 @@ export function AdminDashboard({
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
-      {/* Header matching Stitch AdminModeration */}
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-4">
-        <Link
-          href="/"
-          aria-label="Pajkom Admin — Retour à l'accueil"
-          className="inline-flex min-h-12 shrink-0 items-center gap-2.5"
-        >
-          <PajkomLogo />
+      <SiteHeader activeTab="none" />
+
+      {/* Admin Workspace Sub-bar matching Stitch AdminModeration */}
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
+        <div className="inline-flex min-h-12 shrink-0 items-center gap-2.5">
+          <span className="text-lg font-semibold text-[#111111]">
+            Administration &amp; Modération
+          </span>
           <span className="rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-sun-gold">
             Admin
           </span>
-        </Link>
+        </div>
 
         <div className="order-3 w-full overflow-x-auto md:order-2 md:w-auto">
           <div
@@ -352,7 +358,7 @@ export function AdminDashboard({
             </button>
           </form>
         </div>
-      </header>
+      </div>
 
       <main
         id="main-content"
@@ -483,7 +489,12 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                getIslandBadgeWashClass(item.island),
+                              )}
+                            >
                               {item.islandShort} · {item.city}
                             </span>
                             <p className="mt-1 text-xs text-surface-variant-text">
@@ -605,7 +616,12 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
+                            <span
+                              className={cn(
+                                "rounded-full px-3 py-1 text-xs font-semibold",
+                                getIslandBadgeWashClass(report.islandShort),
+                              )}
+                            >
                               {report.islandShort}
                             </span>
                           </td>
@@ -776,7 +792,12 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="inline-flex rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                getIslandBadgeWashClass(item.island),
+                              )}
+                            >
                               {item.islandShort} · {item.city}
                             </span>
                             <p className="mt-1 text-xs text-surface-variant-text">
@@ -1463,6 +1484,8 @@ export function AdminDashboard({
           ) : null}
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
