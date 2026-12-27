@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomAppIcon, PajkomLogo } from "@/components/ui/PajkomLogo";
+import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import { cn } from "@/lib/utils";
 
 export type NavTab =
@@ -31,16 +31,12 @@ export function SiteHeader({ activeTab = "none" }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-outline-variant bg-surface-canvas">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 md:flex-nowrap md:gap-4 md:px-6 md:py-3">
-        {/* Left Brand Lockup: Yellow Rounded Square Icon + Official SVG Wordmark */}
+        {/* Left Brand Lockup: Official SVG Wordmark Only */}
         <Link
           href="/"
           aria-label="Pajkom — Accueil"
-          className="inline-flex min-h-12 shrink-0 items-center gap-2.5"
+          className="inline-flex min-h-12 shrink-0 items-center"
         >
-          <PajkomAppIcon
-            size={40}
-            className="h-10 w-10 rounded-lg shadow-xs"
-          />
           <PajkomLogo size="md" />
         </Link>
 

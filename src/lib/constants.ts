@@ -3,7 +3,7 @@ import type { IslandCode } from "@/types/database";
 export const SITE_NAME = "Pajkom";
 export const SITE_TITLE = "Pajkom — Annuaire & Entraide des Comores";
 export const SITE_DESCRIPTION =
-  "Pages Jaunes, petites annonces et réseau d'entraide des Comores (Ngazidja, Ndzuwani, Mwali) et de la diaspora.";
+  "Les Pages Jaunes officielles des îles Comores";
 export const DEFAULT_SITE_URL = "https://pajkom.com";
 
 export function getSiteUrl(): string {

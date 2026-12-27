@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
+import { SITE_DESCRIPTION } from "@/lib/constants";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Pajkom — Annuaire & Entraide des Comores",
     short_name: "Pajkom",
-    description:
-      "Pages Jaunes, petites annonces et réseau d'entraide des Comores (Ngazidja, Ndzuwani, Mwali) et de la diaspora.",
+    description: SITE_DESCRIPTION,
     lang: "fr",
     start_url: "/",
     scope: "/",
