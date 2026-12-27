@@ -2,7 +2,7 @@ import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { cn } from "@/lib/utils";
 
 const MATERIAL_ICON_MAP: Record<string, string> = {
-  Wrench: "construction",
+  Wrench: "handyman",
   Stethoscope: "medical_services",
   Car: "local_taxi",
   Store: "shopping_bag",
@@ -14,6 +14,8 @@ const MATERIAL_ICON_MAP: Record<string, string> = {
   Tag: "sell",
   Users: "groups",
   HeartHandshake: "volunteer_activism",
+  Heart: "favorite",
+  HardHat: "construction",
 };
 
 interface CategoryIconProps {
@@ -32,7 +34,7 @@ export function CategoryIcon({ name, className }: CategoryIconProps) {
 export function shortCategoryLabel(slug: string, fallback: string): string {
   const labels: Record<string, string> = {
     "artisans-batiment": "Artisans",
-    "sante-pharmacies": "Santé",
+    "sante-pharmacies": "Santé & Bien-être",
     "transports-taxi": "Transport",
     "commerces-boutiques": "Commerces",
     "restauration-hotels": "Resto",
@@ -43,6 +45,8 @@ export function shortCategoryLabel(slug: string, fallback: string): string {
     "a-vendre": "À vendre",
     emploi: "Emploi",
     "entraide-coups-de-main": "Entraide",
+    mariage: "Mariage",
+    construction: "Construction",
   };
 
   return labels[slug] ?? fallback;

@@ -10,7 +10,7 @@
 INSERT INTO public.categories (slug, name_fr, name_km, listing_type, icon_name, color_hex, display_order)
 VALUES
   ('artisans-batiment', 'Artisans & Bâtiment', NULL, 'pro', 'Wrench', '#D97706', 1),
-  ('sante-pharmacies', 'Santé & Pharmacies', NULL, 'pro', 'Stethoscope', '#DC2626', 2),
+  ('sante-pharmacies', 'Santé & Bien-être', NULL, 'pro', 'Stethoscope', '#DC2626', 2),
   ('transports-taxi', 'Transports & Taxi', NULL, 'pro', 'Car', '#1D4ED8', 3),
   ('commerces-boutiques', 'Commerces & Boutiques', NULL, 'pro', 'Store', '#15803D', 4),
   ('restauration-hotels', 'Restauration & Hôtels', NULL, 'pro', 'Utensils', '#EA580C', 5),
@@ -20,7 +20,9 @@ VALUES
   ('vehicules', 'Véhicules', NULL, 'annonce', 'Bike', '#2563EB', 9),
   ('a-vendre', 'À vendre (Occasion/Neuf)', NULL, 'annonce', 'Tag', '#CA8A04', 10),
   ('emploi', 'Emploi', NULL, 'annonce', 'Users', '#0369A1', 11),
-  ('entraide-coups-de-main', 'Entraide & Coups de main', NULL, 'entraide', 'HeartHandshake', '#16A34A', 12)
+  ('entraide-coups-de-main', 'Entraide & Coups de main', NULL, 'entraide', 'HeartHandshake', '#16A34A', 12),
+  ('mariage', 'Mariage', NULL, 'pro', 'Heart', '#EC4899', 13),
+  ('construction', 'Construction', NULL, 'pro', 'HardHat', '#B45309', 14)
 ON CONFLICT (slug) DO NOTHING;
 
 -- -----------------------------------------------------------------------------

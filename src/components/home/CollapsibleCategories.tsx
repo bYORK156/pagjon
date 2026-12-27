@@ -8,12 +8,12 @@ import { cn } from "@/lib/utils";
 const HOME_CATEGORIES = [
   {
     label: "Artisans",
-    icon: "construction",
+    icon: "handyman",
     href: "/explorer?category=artisans-batiment",
     iconBg: "bg-deep-charcoal text-sun-gold",
   },
   {
-    label: "Santé",
+    label: "Santé & Bien-être",
     icon: "medical_services",
     href: "/explorer?category=sante-pharmacies",
     iconBg: "bg-deep-charcoal text-white",
@@ -54,6 +54,18 @@ const HOME_CATEGORIES = [
     href: "/explorer?category=entraide-coups-de-main",
     iconBg: "bg-sun-gold text-charcoal-deep",
   },
+  {
+    label: "Mariage",
+    icon: "favorite",
+    href: "/explorer?category=mariage",
+    iconBg: "bg-sun-gold text-charcoal-deep",
+  },
+  {
+    label: "Construction",
+    icon: "construction",
+    href: "/explorer?category=construction",
+    iconBg: "bg-deep-charcoal text-sun-gold",
+  },
 ] as const;
 
 export function CollapsibleCategories() {
@@ -90,7 +102,7 @@ export function CollapsibleCategories() {
       {isOpen ? (
         <div
           id="categories-grid"
-          className="grid grid-cols-4 items-stretch gap-2.5 md:grid-cols-8 md:gap-3"
+          className="grid grid-cols-2 items-stretch gap-2.5 sm:grid-cols-5 md:gap-3"
         >
           {HOME_CATEGORIES.map((category) => (
             <Link
