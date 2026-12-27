@@ -26,6 +26,23 @@ export function PajkomLogo({ className, size = "md" }: PajkomLogoProps) {
   );
 }
 
+/**
+ * Official Pajkom navbar SVG lockup (solar mark + wordmark, viewBox 1138×224).
+ */
+export function PajkomNavbarLogo({ className }: { className?: string }) {
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src="/logo-pajkom-navbar.svg"
+      alt="Pajkom"
+      width={163}
+      height={32}
+      decoding="async"
+      className={cn("h-7 w-auto select-none md:h-8", className)}
+    />
+  );
+}
+
 interface PajkomAppIconProps {
   className?: string;
   size?: number;

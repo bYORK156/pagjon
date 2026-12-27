@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { PajkomLogo } from "@/components/ui/PajkomLogo";
+import { PajkomNavbarLogo } from "@/components/ui/PajkomLogo";
 import { cn } from "@/lib/utils";
 
 export type NavTab =
@@ -31,13 +31,13 @@ export function SiteHeader({ activeTab = "none" }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-outline-variant bg-surface-canvas">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 md:flex-nowrap md:gap-4 md:px-6 md:py-2.5">
-        {/* Left Brand Lockup: Official SVG Wordmark Only */}
+        {/* Left Brand Lockup: Official Navbar SVG (Solar mark + Pajkom wordmark) */}
         <Link
           href="/"
           aria-label="Pajkom — Accueil"
           className="inline-flex min-h-[50px] shrink-0 items-center"
         >
-          <PajkomLogo size="md" />
+          <PajkomNavbarLogo />
         </Link>
 
         {/* Center Floating Deep Charcoal Pill Navigation (5 tabs) */}
