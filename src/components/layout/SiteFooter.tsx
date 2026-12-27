@@ -83,7 +83,7 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
             <PajkomLogo size="sm" />
           </Link>
           <p className="text-surface-variant-text">
-            — Annuaire, petites annonces &amp; entraide des Comores.
+            Annuaire, petites annonces &amp; entraide des Comores.
           </p>
         </div>
 
@@ -224,10 +224,10 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
         </div>
 
         <a
-          href="mailto:nassuf@pajkom.com"
+          href="mailto:bonjour@pajkom.com"
           className="inline-flex min-h-12 items-center px-1.5 font-medium text-surface-variant-text underline-offset-4 hover:text-[#111111] hover:underline"
         >
-          Contact : nassuf@pajkom.com
+          Contact : bonjour@pajkom.com
         </a>
       </nav>
     </footer>

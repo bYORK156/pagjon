@@ -30,12 +30,12 @@ const NAV_ITEMS: ReadonlyArray<{
 export function SiteHeader({ activeTab = "none" }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-outline-variant bg-surface-canvas">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 md:flex-nowrap md:gap-4 md:px-6 md:py-3">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 md:flex-nowrap md:gap-4 md:px-6 md:py-2.5">
         {/* Left Brand Lockup: Official SVG Wordmark Only */}
         <Link
           href="/"
           aria-label="Pajkom — Accueil"
-          className="inline-flex min-h-12 shrink-0 items-center"
+          className="inline-flex min-h-[50px] shrink-0 items-center"
         >
           <PajkomLogo size="md" />
         </Link>
@@ -54,7 +54,7 @@ export function SiteHeader({ activeTab = "none" }: SiteHeaderProps) {
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex min-h-12 flex-1 items-center justify-center rounded-full px-2 text-xs font-medium transition-colors duration-150 sm:px-3 md:flex-initial md:px-5 md:text-sm",
+                    "inline-flex min-h-[50px] flex-1 items-center justify-center rounded-full px-2 text-xs font-medium transition-colors duration-150 sm:px-3 md:flex-initial md:px-5 md:text-sm",
                     isActive
                       ? "bg-sun-gold font-semibold text-charcoal-deep"
                       : "text-white hover:text-sun-gold",
@@ -73,14 +73,14 @@ export function SiteHeader({ activeTab = "none" }: SiteHeaderProps) {
             href="/contact#canal-vocal"
             aria-label="Envoyer un vocal WhatsApp à Pajkom"
             title="Besoin d'aide pour publier ? Envoyez un vocal WhatsApp à Pajkom"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-deep-charcoal text-sun-gold transition-transform duration-150 hover:scale-[1.04] active:scale-[0.98]"
+            className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-deep-charcoal text-sun-gold transition-transform duration-150 hover:scale-[1.04] active:scale-[0.98]"
           >
             <MaterialIcon name="mic" className="text-[22px]" />
           </Link>
 
           <Link
             href="/publier"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sun-gold px-4 text-sm font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] md:px-5 md:text-base"
+            className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-sun-gold px-5 text-sm font-semibold text-charcoal-deep transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] md:text-base"
           >
             <MaterialIcon name="add" className="text-[20px]" />
             <span>Publier</span>
