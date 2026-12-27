@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CurrentYear } from "@/components/layout/CurrentYear";
 import { SupportWhatsAppButton } from "@/components/listing/RevealContactActions";
 import { PajkomLogo } from "@/components/ui/PajkomLogo";
 import { cn } from "@/lib/utils";
@@ -257,6 +258,12 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
           Contact : bonjour@pajkom.com
         </a>
       </nav>
+
+      <p className="border-t border-outline-variant/60 pt-3 text-center text-xs text-surface-variant-text">
+        ©Copyright <CurrentYear /> Pajkom, Les textes et images sont la
+        propriété de &quot;Pajkom&quot;. Aucune reproduction n&apos;est
+        autorisée.
+      </p>
     </footer>
   );
 }
