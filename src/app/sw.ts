@@ -9,8 +9,8 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-const STATIC_CACHE = "pajkom-static-v4";
-const PAGES_CACHE = "pajkom-pages-v4";
+const STATIC_CACHE = "pajkom-static-v5";
+const PAGES_CACHE = "pajkom-pages-v5";
 const ACTIVE_CACHES = new Set([STATIC_CACHE, PAGES_CACHE]);
 
 const runtimeCaching: RuntimeCaching[] = [

@@ -9,7 +9,7 @@ const withSerwist = withSerwistInit({
   reloadOnOnline: false,
   additionalPrecacheEntries: [
     { url: "/offline", revision: "4" },
-    { url: "/fonts/material-symbols-outlined.woff2", revision: "1" },
+    { url: "/fonts/material-symbols-outlined.woff2?v=2", revision: "2" },
   ],
 });
 

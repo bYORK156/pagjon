@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import { CollapsibleCategories } from "@/components/home/CollapsibleCategories";
+import { PartnersLogoCloud } from "@/components/home/PartnersLogoCloud";
 import {
   RevealContactButton,
   SupportWhatsAppButton,
@@ -115,6 +116,49 @@ const ACTIVITY_ITEMS = [
     icon: "inventory_2",
     text: "Colis Marseille → Moroni départ vendredi",
     href: "/explorer?type=entraide&island=diaspora",
+  },
+] as const;
+
+const COMMUNITY_TESTIMONIALS = [
+  {
+    quote:
+      "« Depuis que ma fiche est sur Pajkom, les clients de Moroni et de la diaspora m'appellent directement sur WhatsApp pour des dépannages urgents. »",
+    author: "Moussa Abdou · Artisan plombier, Ngazidja",
+    icon: "plumbing",
+    brand: "Moussa Plomberie",
+    social: {
+      name: "WhatsApp",
+      badgeClass: "bg-whatsapp text-white",
+      svgPath:
+        "M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.93-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.15.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.7-.17 1.38z",
+    },
+  },
+  {
+    quote:
+      "« J'ai envoyé un simple vocal de 30 secondes en shikomori et mon atelier était en ligne le jour même, sans formulaire compliqué. »",
+    author: "Fatima Soilihi · Commerçante, Ndzuwani",
+    icon: "storefront",
+    brand: "Atelier Volo-Volo",
+    social: {
+      name: "Facebook",
+      badgeClass: "bg-[#1877F2] text-white",
+      svgPath:
+        "M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.4 0-4.1 1.5-4.1 4.2V11H7.5v3h2.7v8h3.3z",
+    },
+  },
+  {
+    quote:
+      "« Pour aider mes parents à Fomboni à distance, je trouve en deux clics un professionnel vérifié avec des tarifs transparents en KMF. »",
+    author: "Kassim Mohamed · Diaspora, Marseille",
+    icon: "public",
+    brand: "Entraide Diaspora",
+    social: {
+      name: "Instagram",
+      badgeClass:
+        "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white",
+      svgPath:
+        "M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8zm4.2 3.2A4.8 4.8 0 1 1 7.2 12 4.8 4.8 0 0 1 12 7.2zm0 2A2.8 2.8 0 1 0 14.8 12 2.8 2.8 0 0 0 12 9.2zm5.25-3.4a1.15 1.15 0 1 1-1.15 1.15 1.15 1.15 0 0 1 1.15-1.15z",
+    },
   },
 ] as const;
 
@@ -460,6 +504,71 @@ export default async function HomePage() {
               ))}
             </ul>
           </div>
+        </section>
+
+        {/* Témoignages de la communauté Pajkom (3 cartes sur fond blanc) */}
+        <section
+          aria-label="Témoignages de la communauté Pajkom"
+          className="flex flex-col gap-3 rounded-[32px] border border-outline-variant bg-white p-4 text-[#111111] shadow-[0_8px_24px_rgba(17,17,17,0.04)] md:gap-4 md:p-7"
+        >
+          <div className="grid grid-cols-1 items-stretch gap-3 md:gap-4 lg:grid-cols-3">
+            {COMMUNITY_TESTIMONIALS.map((item) => (
+              <article
+                key={item.brand}
+                className="flex flex-col justify-between gap-4 rounded-[24px] border border-outline-variant bg-white p-4 shadow-[0_4px_16px_rgba(17,17,17,0.03)] md:gap-6 md:p-6"
+              >
+                <p className="text-base leading-relaxed text-pretty text-[#111111]">
+                  {item.quote}
+                </p>
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs font-medium text-muted-gray md:text-sm">
+                    {item.author}
+                  </p>
+                  <div className="inline-flex items-center gap-2">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sun-gold text-charcoal-deep">
+                      <MaterialIcon name={item.icon} className="text-[17px]" />
+                    </span>
+                    <span className="text-lg font-semibold tracking-[-0.01em] text-[#111111]">
+                      {item.brand}
+                    </span>
+                  </div>
+                  <div className="inline-flex items-center gap-2 pt-0.5">
+                    <span
+                      aria-label={`Réseau social : ${item.social.name}`}
+                      title={item.social.name}
+                      className={cn(
+                        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
+                        item.social.badgeClass,
+                      )}
+                    >
+                      <svg
+                        className="h-3.5 w-3.5 fill-current"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path d={item.social.svgPath} />
+                      </svg>
+                    </span>
+                    <span className="text-xs font-medium text-muted-gray">
+                      {item.social.name}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Partenaires & Acteurs locaux (LogoCloud damier 2 × 4 mobile / 4 × 2 bureau) */}
+        <section
+          aria-label="Partenaires et acteurs locaux"
+          className="relative flex flex-col gap-5 overflow-hidden rounded-[32px] bg-deep-charcoal p-4 text-white md:gap-6 md:p-7"
+        >
+          <h2 className="text-center text-2xl font-semibold tracking-[-0.02em] text-white">
+            Nos partenaires &amp;{" "}
+            <span className="text-sun-gold">acteurs locaux</span>
+          </h2>
+          <PartnersLogoCloud />
         </section>
 
         {/* Accessibility Voice Help Strip (Above Footer on Mobile & Desktop) */}
