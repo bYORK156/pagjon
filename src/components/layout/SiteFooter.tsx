@@ -8,6 +8,7 @@ export type FooterActiveLink =
   | "contact"
   | "boutique"
   | "blog"
+  | "faq"
   | "urgences"
   | "none";
 
@@ -78,12 +79,26 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
   return (
     <footer className="mx-auto mt-6 flex w-full max-w-6xl flex-col gap-4 border-t border-outline-variant px-4 py-6 text-sm text-muted-gray md:px-6">
       <div className="flex flex-col items-center justify-between gap-4 lg:flex-row">
-        <div className="flex flex-wrap items-center justify-center gap-2.5 text-center sm:justify-start sm:text-left">
+        <div className="flex flex-col items-center gap-1.5 text-center lg:items-start lg:text-left">
           <Link href="/" aria-label="Pajkom" className="inline-flex items-center">
             <PajkomLogo size="sm" />
           </Link>
-          <p className="text-surface-variant-text">
-            Annuaire, petites annonces &amp; entraide des Comores.
+          <p className="max-w-2xl text-sm leading-relaxed text-surface-variant-text">
+            Pajkom est l&rsquo;annuaire pages jaunes des artisans et entreprises
+            Comoriennes avec ses petites annonces.
+            <br />
+            Ce site est 100% &quot;made with love by a{" "}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/flag-comores.png"
+              alt="Comores"
+              width={18}
+              height={18}
+              decoding="async"
+              style={{ display: "inline", verticalAlign: "-3px" }}
+              className="h-[18px] w-[18px]"
+            />
+            &quot; et vous propose ses nombreux services en ligne.
           </p>
         </div>
 
@@ -174,6 +189,18 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
             )}
           >
             Blog
+          </Link>
+          <Link
+            href="/faq"
+            aria-current={activeLink === "faq" ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-12 items-center px-3 hover:text-[#111111]",
+              activeLink === "faq"
+                ? "font-semibold text-[#111111]"
+                : "font-medium text-surface-variant-text",
+            )}
+          >
+            FAQ
           </Link>
           <Link
             href="/offline"
