@@ -47,28 +47,28 @@ const ISLAND_SEGMENTS = [
   {
     code: "ngazidja",
     desktopLabel: "Ngazidja (Grande Comores)",
-    mobileLabel: "Ngazidja 540",
+    mobileLabel: "Ngazidja",
     washClass: "ngazidja-yellow-wash text-[#111111]",
     colSpanClass: "md:col-span-5",
   },
   {
     code: "ndzuwani",
     desktopLabel: "Ndzuwani (Anjouan)",
-    mobileLabel: "Ndzuwani 310",
+    mobileLabel: "Ndzuwani",
     washClass: "ndzuwani-red-wash text-[#111111]",
     colSpanClass: "md:col-span-3",
   },
   {
     code: "mwali",
     desktopLabel: "Mwali (Mohéli)",
-    mobileLabel: "Mwali 148",
+    mobileLabel: "Mwali",
     washClass: "mwali-blue-wash text-[#111111]",
     colSpanClass: "md:col-span-2",
   },
   {
     code: "diaspora",
     desktopLabel: "Diaspora",
-    mobileLabel: "Diaspora 200",
+    mobileLabel: "Diaspora",
     washClass: "bg-surface-variant text-surface-variant-text",
     colSpanClass: "md:col-span-2",
   },
@@ -562,11 +562,11 @@ export default async function HomePage() {
         {/* Partenaires & Acteurs locaux (LogoCloud damier 2 × 4 mobile / 4 × 2 bureau) */}
         <section
           aria-label="Partenaires et acteurs locaux"
-          className="relative flex flex-col gap-5 overflow-hidden rounded-[32px] bg-deep-charcoal p-4 text-white md:gap-6 md:p-7"
+          className="relative flex flex-col gap-5 overflow-hidden rounded-[32px] border border-outline-variant bg-white p-4 text-[#111111] shadow-[0_8px_24px_rgba(17,17,17,0.04)] md:gap-6 md:p-7"
         >
-          <h2 className="text-center text-2xl font-semibold tracking-[-0.02em] text-white">
+          <h2 className="text-center text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
             Nos partenaires &amp;{" "}
-            <span className="text-sun-gold">acteurs locaux</span>
+            <span className="text-comoros-green">acteurs locaux</span>
           </h2>
           <PartnersLogoCloud />
         </section>

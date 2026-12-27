@@ -1,52 +1,84 @@
 import { PlusIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { cn } from "@/lib/utils";
 
 export type PartnerLogo = {
   src: string;
   alt: string;
-  width?: number;
-  height?: number;
-};
-
-export type PartnerItem = {
-  label: string;
-  icon: string;
-  /** Optionnel : remplacer l'icône + libellé par un visuel partenaire (SVG/PNG) */
-  logo?: PartnerLogo;
+  title: string;
+  imgClassName?: string;
 };
 
 export const LOCAL_PARTNERS: readonly [
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
-  PartnerItem,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
+  PartnerLogo,
 ] = [
-  { icon: "local_post_office", label: "Comores Poste" },
-  { icon: "menu_book", label: "Librairies des Îles" },
-  { icon: "cell_tower", label: "Réseau Comores" },
-  { icon: "apartment", label: "Chambre Artisans" },
-  { icon: "directions_boat", label: "Fret Inter-Îles" },
-  { icon: "solar_power", label: "Solaire Mohéli" },
-  { icon: "handshake", label: "Relais Diaspora" },
-  { icon: "radio", label: "Radio Shikomori" },
+  {
+    src: "/images/partners/bcc-comores.png",
+    alt: "Banque Centrale des Comores (BCC)",
+    title: "Banque Centrale des Comores",
+    imgClassName: "h-14 md:h-16",
+  },
+  {
+    src: "/images/partners/anpi-comores.png",
+    alt: "ANPI — Agence Nationale pour la Promotion des Investissements",
+    title: "ANPI Comores",
+    imgClassName: "h-8 max-w-[132px] sm:h-9 sm:max-w-[165px] md:h-10 md:max-w-[185px]",
+  },
+  {
+    src: "/images/partners/dahari.png",
+    alt: "Dahari Comores",
+    title: "Dahari",
+    imgClassName: "h-16 md:h-[72px]",
+  },
+  {
+    src: "/images/partners/uccia-comores.png",
+    alt: "UCCIA — Union des Chambres de Commerce, d'Industrie et d'Artisanat des Comores",
+    title: "UCCIA Comores",
+    imgClassName: "h-11 max-w-[138px] sm:h-12 sm:max-w-[175px] md:h-14 md:max-w-[195px]",
+  },
+  {
+    src: "/images/partners/kuuza-comores.png",
+    alt: "KUUZA Comores",
+    title: "KUUZA Comores",
+    imgClassName: "h-9 max-w-[134px] mix-blend-multiply sm:h-10 sm:max-w-[165px] md:h-11 md:max-w-[180px]",
+  },
+  {
+    src: "/images/partners/kartapay.jpg",
+    alt: "kartaPay",
+    title: "kartaPay",
+    imgClassName: "h-16 mix-blend-multiply md:h-20",
+  },
+  {
+    src: "/images/partners/ankiba.png",
+    alt: "ANKIBA",
+    title: "ANKIBA",
+    imgClassName: "h-7 max-w-[128px] sm:h-8 sm:max-w-[155px] md:h-9 md:max-w-[170px]",
+  },
+  {
+    src: "/images/partners/comores-ecommerce.png",
+    alt: "Comores E-Commerce",
+    title: "Comores E-Commerce",
+    imgClassName: "h-14 md:h-16",
+  },
 ] as const;
 
 type PartnersLogoCloudProps = ComponentProps<"div"> & {
   partners?: readonly [
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
-    PartnerItem,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
+    PartnerLogo,
   ];
 };
 
@@ -60,7 +92,7 @@ export function PartnersLogoCloud({
   return (
     <div
       className={cn(
-        "relative grid grid-cols-2 border-x border-white/15 md:grid-cols-4",
+        "relative grid grid-cols-2 border-x border-outline-variant md:grid-cols-4",
         className,
       )}
       {...props}
@@ -68,125 +100,112 @@ export function PartnersLogoCloud({
       {/* Filet horizontal supérieur étendu sur toute la largeur du bloc */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-px left-1/2 w-[200%] -translate-x-1/2 border-t border-white/15"
+        className="pointer-events-none absolute -top-px left-1/2 w-[200%] -translate-x-1/2 border-t border-outline-variant"
       />
 
-      {/* Cellule 1 — Comores Poste */}
-      <PartnerCard
-        className="relative border-r border-b border-white/15 bg-charcoal-surface"
-        partner={p0}
+      {/* Cellule 1 — Banque Centrale des Comores */}
+      <LogoCard
+        className="relative border-r border-b border-outline-variant bg-[#F3FAF2]"
+        logo={p0}
       >
         <PlusIcon
           aria-hidden="true"
-          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-white/45"
+          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-muted-gray/60"
           strokeWidth={1}
         />
-      </PartnerCard>
+      </LogoCard>
 
-      {/* Cellule 2 — Librairies des Îles */}
-      <PartnerCard
-        className="border-b border-white/15 bg-deep-charcoal md:border-r"
-        partner={p1}
+      {/* Cellule 2 — ANPI Comores */}
+      <LogoCard
+        className="border-b border-outline-variant bg-white md:border-r"
+        logo={p1}
       />
 
-      {/* Cellule 3 — Réseau Comores */}
-      <PartnerCard
-        className="relative border-r border-b border-white/15 bg-deep-charcoal md:bg-charcoal-surface"
-        partner={p2}
+      {/* Cellule 3 — Dahari */}
+      <LogoCard
+        className="relative border-r border-b border-outline-variant bg-white md:bg-[#F3FAF2]"
+        logo={p2}
       >
         <PlusIcon
           aria-hidden="true"
-          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-white/45"
+          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-muted-gray/60"
           strokeWidth={1}
         />
         <PlusIcon
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[12.5px] -left-[12.5px] z-10 hidden size-6 text-white/45 md:block"
+          className="pointer-events-none absolute -bottom-[12.5px] -left-[12.5px] z-10 hidden size-6 text-muted-gray/60 md:block"
           strokeWidth={1}
         />
-      </PartnerCard>
+      </LogoCard>
 
-      {/* Cellule 4 — Chambre Artisans */}
-      <PartnerCard
-        className="relative border-b border-white/15 bg-charcoal-surface md:bg-deep-charcoal"
-        partner={p3}
+      {/* Cellule 4 — UCCIA Comores */}
+      <LogoCard
+        className="relative border-b border-outline-variant bg-[#F3FAF2] md:bg-white"
+        logo={p3}
       />
 
-      {/* Cellule 5 — Fret Inter-Îles */}
-      <PartnerCard
-        className="relative border-r border-b border-white/15 bg-charcoal-surface md:border-b-0 md:bg-deep-charcoal"
-        partner={p4}
+      {/* Cellule 5 — KUUZA Comores */}
+      <LogoCard
+        className="relative border-r border-b border-outline-variant bg-[#F3FAF2] md:border-b-0 md:bg-white"
+        logo={p4}
       >
         <PlusIcon
           aria-hidden="true"
-          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-white/45 md:hidden"
+          className="pointer-events-none absolute -right-[12.5px] -bottom-[12.5px] z-10 size-6 text-muted-gray/60 md:hidden"
           strokeWidth={1}
         />
-      </PartnerCard>
+      </LogoCard>
 
-      {/* Cellule 6 — Solaire Mohéli */}
-      <PartnerCard
-        className="border-b border-white/15 bg-deep-charcoal md:border-r md:border-b-0 md:bg-charcoal-surface"
-        partner={p5}
+      {/* Cellule 6 — kartaPay */}
+      <LogoCard
+        className="border-b border-outline-variant bg-white md:border-r md:border-b-0 md:bg-[#F3FAF2]"
+        logo={p5}
       />
 
-      {/* Cellule 7 — Relais Diaspora */}
-      <PartnerCard
-        className="border-r border-white/15 bg-deep-charcoal"
-        partner={p6}
+      {/* Cellule 7 — ANKIBA */}
+      <LogoCard
+        className="border-r border-outline-variant bg-white"
+        logo={p6}
       />
 
-      {/* Cellule 8 — Radio Shikomori */}
-      <PartnerCard className="bg-charcoal-surface" partner={p7} />
+      {/* Cellule 8 — Comores E-Commerce */}
+      <LogoCard className="bg-[#F3FAF2]" logo={p7} />
 
       {/* Filet horizontal inférieur étendu sur toute la largeur du bloc */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-px left-1/2 w-[200%] -translate-x-1/2 border-b border-white/15"
+        className="pointer-events-none absolute -bottom-px left-1/2 w-[200%] -translate-x-1/2 border-b border-outline-variant"
       />
     </div>
   );
 }
 
-type PartnerCardProps = ComponentProps<"div"> & {
-  partner: PartnerItem;
+type LogoCardProps = ComponentProps<"div"> & {
+  logo: PartnerLogo;
   children?: ReactNode;
 };
 
-function PartnerCard({
-  partner,
-  className,
-  children,
-  ...props
-}: PartnerCardProps) {
+function LogoCard({ logo, className, children, ...props }: LogoCardProps) {
   return (
     <div
       className={cn(
-        "flex items-center justify-center gap-1.5 px-2 py-6 text-center sm:gap-2 sm:px-4 md:p-8",
+        "flex min-h-[104px] items-center justify-center px-3 py-5 sm:px-4 md:min-h-[120px] md:p-6",
         className,
       )}
       {...props}
     >
-      {partner.logo ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          alt={partner.logo.alt}
-          className="pointer-events-none h-5 w-auto select-none object-contain md:h-6"
-          height={partner.logo.height}
-          src={partner.logo.src}
-          width={partner.logo.width}
-        />
-      ) : (
-        <>
-          <MaterialIcon
-            name={partner.icon}
-            className="shrink-0 text-[18px] text-sun-gold md:text-[22px]"
-          />
-          <span className="text-[13px] font-semibold text-white sm:text-sm lg:text-base">
-            {partner.label}
-          </span>
-        </>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt={logo.alt}
+        title={logo.title}
+        src={logo.src}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          "pointer-events-none w-auto select-none object-contain",
+          logo.imgClassName ?? "h-12 md:h-14",
+        )}
+      />
       {children}
     </div>
   );
