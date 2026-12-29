@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Urbanist } from "next/font/google";
 import type { ReactNode } from "react";
+import { CookieConsentClarity } from "@/components/pwa/CookieConsentClarity";
 import { InstallPromptBanner } from "@/components/pwa/InstallPromptBanner";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import {
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         </a>
         <OfflineIndicator />
         <div className="flex min-h-screen flex-col">{children}</div>
+        <CookieConsentClarity />
         <InstallPromptBanner />
       </body>
     </html>

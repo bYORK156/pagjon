@@ -27,7 +27,9 @@ export default function ConfidentialitePage() {
           <p className="text-base text-surface-variant-text">
             Pajkom applique le principe de minimisation des données : aucune
             création de compte n&apos;est imposée pour consulter ou publier une
-            fiche, et aucun traceur publicitaire tiers n&apos;est utilisé.
+            fiche, aucun traceur publicitaire n&apos;est utilisé et aucune
+            donnée confidentielle n&apos;est jamais exploitée à des fins
+            commerciales.
           </p>
         </div>
 
@@ -186,19 +188,47 @@ export default function ConfidentialitePage() {
           </p>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-5 md:p-7">
+        <section
+          id="cookies"
+          className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-5 md:p-7"
+        >
           <h2 className="text-xl font-semibold text-[#111111]">
-            4. Cookies et stockage local
+            4. Cookies, mesure d&apos;ergonomie (Microsoft Clarity) et stockage
+            local
           </h2>
           <p className="text-base text-surface-variant-text">
-            Pajkom n&apos;utilise aucun cookie publicitaire ni outil de suivi
-            tiers. Seuls des stockages strictement nécessaires au fonctionnement
-            du service sont utilisés : le cookie de session d&apos;authentification
-            sur l&apos;espace d&apos;administration (<code>/admin</code>), la
-            mémorisation locale du refus de la bannière d&apos;installation PWA
-            (<code>localStorage</code>) et le cache technique hors-ligne du
-            Service Worker.
+            Pajkom n&apos;utilise{" "}
+            <strong className="text-[#111111]">
+              aucun cookie publicitaire ni revente de données
+            </strong>
+            . Aucune donnée confidentielle n&apos;est utilisée à des fins
+            commerciales.
           </p>
+          <ul className="list-disc space-y-2 pl-5 text-base text-surface-variant-text">
+            <li>
+              <strong className="text-[#111111]">
+                Stockages techniques strictement nécessaires :
+              </strong>{" "}
+              le cookie de session sur l&apos;espace d&apos;administration (
+              <code>/admin</code>), la mémorisation locale de votre choix
+              cookies et du refus de la bannière PWA (<code>localStorage</code>)
+              et le cache hors-ligne du Service Worker.
+            </li>
+            <li>
+              <strong className="text-[#111111]">
+                Mesure d&apos;ergonomie anonymisée (Microsoft Clarity —
+                optionnel) :
+              </strong>{" "}
+              activé uniquement si vous cliquez sur « Accepter » dans la bulle
+              cookies en bas à gauche de l&apos;écran. Il sert exclusivement à
+              comprendre les parcours de navigation (clics, zones consultées)
+              afin d&apos;améliorer la simplicité et la rapidité de Pajkom. Il
+              est systématiquement désactivé sur les pages privées (
+              <code>/admin</code>, <code>/gerer/*</code>) et vous pouvez refuser
+              ou modifier votre choix à tout moment via le bouton « Cookies » en
+              bas à gauche.
+            </li>
+          </ul>
         </section>
 
         <section className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-5 md:p-7">
