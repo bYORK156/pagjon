@@ -1,6 +1,6 @@
 "use client";
 
-import { Cookie, ShieldCheck } from "lucide-react";
+import { Cookie, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 const CLARITY_PROJECT_ID = "100qlzy6lbb";
 const CLARITY_SCRIPT_ID = "pajkom-clarity-script";
 const CONSENT_STORAGE_KEY = "pajkom_cookie_consent_v1";
+const PILL_HIDDEN_STORAGE_KEY = "pajkom_cookie_pill_hidden_v1";
 const CONSENT_CHANGE_EVENT = "pajkom-cookie-consent-change";
 
 type ConsentChoice = "accepted" | "declined" | null;
@@ -38,6 +39,27 @@ function readStoredConsent(): ConsentChoice {
 function writeStoredConsent(choice: "accepted" | "declined") {
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, choice);
+  } catch {
+    // Ignore storage errors (private browsing)
+  }
+  window.dispatchEvent(new Event(CONSENT_CHANGE_EVENT));
+}
+
+function readPillHidden(): boolean {
+  try {
+    return window.localStorage.getItem(PILL_HIDDEN_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writePillHidden(hidden: boolean) {
+  try {
+    if (hidden) {
+      window.localStorage.setItem(PILL_HIDDEN_STORAGE_KEY, "1");
+    } else {
+      window.localStorage.removeItem(PILL_HIDDEN_STORAGE_KEY);
+    }
   } catch {
     // Ignore storage errors (private browsing)
   }
@@ -110,6 +132,12 @@ export function CookieConsentClarity() {
     () => null,
   );
 
+  const pillHidden = useSyncExternalStore<boolean>(
+    subscribeConsent,
+    readPillHidden,
+    () => false,
+  );
+
   const [manuallyOpened, setManuallyOpened] = useState(false);
 
   useEffect(() => {
@@ -140,18 +168,41 @@ export function CookieConsentClarity() {
     setManuallyOpened(false);
   };
 
+  const handleHidePill = () => {
+    writePillHidden(true);
+    setManuallyOpened(false);
+  };
+
   if (!isExpanded) {
+    if (pillHidden) {
+      return null;
+    }
+
     return (
       <div className="fixed bottom-4 left-4 z-30">
-        <button
-          type="button"
-          onClick={() => setManuallyOpened(true)}
-          aria-label="Gérer vos préférences cookies"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-outline-variant bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#111111] shadow-[var(--shadow-card)] backdrop-blur-sm transition-colors hover:bg-sun-gold-soft"
-        >
-          <Cookie className="h-4 w-4 shrink-0 text-comoros-green" aria-hidden="true" />
-          <span>Cookies</span>
-        </button>
+        <div className="inline-flex items-center rounded-full border border-outline-variant bg-white/95 p-1 shadow-[var(--shadow-card)] backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={() => setManuallyOpened(true)}
+            aria-label="Gérer vos préférences cookies"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#111111] transition-colors hover:bg-sun-gold-soft"
+          >
+            <Cookie
+              className="h-4 w-4 shrink-0 text-comoros-green"
+              aria-hidden="true"
+            />
+            <span>Cookies</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleHidePill}
+            aria-label="Masquer le bouton Cookies"
+            title="Masquer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-surface-variant-text transition-colors hover:bg-surface-canvas hover:text-[#111111]"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     );
   }
@@ -180,25 +231,28 @@ export function CookieConsentClarity() {
             </div>
           </div>
 
-          {consent !== null ? (
-            <button
-              type="button"
-              onClick={() => setManuallyOpened(false)}
-              aria-label="Fermer les préférences cookies"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-sm font-semibold text-[#111111] transition-colors hover:bg-surface-variant"
-            >
-              ✕
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              if (consent === null) {
+                writeStoredConsent("declined");
+                writePillHidden(true);
+              } else {
+                setManuallyOpened(false);
+              }
+            }}
+            aria-label="Fermer la bulle cookies"
+            title="Fermer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-[#111111] transition-colors hover:bg-surface-variant"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
 
         <p className="text-xs leading-relaxed text-surface-variant-text">
-          Pajkom utilise{" "}
-          <strong className="font-semibold text-[#111111]">
-            Microsoft Clarity
-          </strong>{" "}
-          (mesure d&apos;ergonomie anonymisée) uniquement pour améliorer la
-          navigation et la rapidité du site.{" "}
+          Pajkom utilise des cookies techniques et de mesure d&apos;ergonomie
+          anonymisée uniquement pour améliorer la navigation et la rapidité du
+          site.{" "}
           <strong className="font-semibold text-[#111111]">
             Aucune donnée confidentielle n&apos;est collectée ni utilisée à des
             fins commerciales ou publicitaires.

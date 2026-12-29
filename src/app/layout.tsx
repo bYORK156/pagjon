@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CookieConsentClarity } from "@/components/pwa/CookieConsentClarity";
 import { InstallPromptBanner } from "@/components/pwa/InstallPromptBanner";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
+import { BackToTopButton } from "@/components/ui/BackToTopButton";
 import {
   getSiteUrl,
   SITE_DESCRIPTION,
@@ -95,6 +96,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         </a>
         <OfflineIndicator />
         <div className="flex min-h-screen flex-col">{children}</div>
+        <BackToTopButton />
         <CookieConsentClarity />
         <InstallPromptBanner />
       </body>
