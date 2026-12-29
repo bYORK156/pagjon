@@ -1,0 +1,41 @@
+{
+  "serverInfo": {
+    "name": "pajkom-directory",
+    "title": "Pajkom — Annuaire & Entraide des Comores",
+    "version": "1.0.0",
+    "description": "Serveur MCP public en lecture seule permettant aux agents IA de rechercher des professionnels, petites annonces et offres d'entraide aux Comores (Ngazidja, Ndzuwani, Mwali) et dans la diaspora comorienne."
+  },
+  "protocolVersion": "2025-03-26",
+  "endpoint": "https://pajkom.com/api/mcp",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://pajkom.com/api/mcp"
+  },
+  "authentication": {
+    "required": false
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "documentationUrl": "https://pajkom.com/llms.txt",
+  "contact": {
+    "email": "bonjour@pajkom.com",
+    "url": "https://pajkom.com/contact"
+  },
+  "tools": [
+    {
+      "name": "pajkom_search_listings",
+      "description": "Recherche en temps réel des fiches publiées dans l'annuaire Pajkom (professionnels, petites annonces, entraide) par mot-clé, île, type ou catégorie."
+    },
+    {
+      "name": "pajkom_get_listing",
+      "description": "Récupère les informations publiques détaillées d'une fiche Pajkom à partir de son slug."
+    },
+    {
+      "name": "pajkom_get_directory_overview",
+      "description": "Retourne la présentation officielle de Pajkom, les îles couvertes, les catégories et les statistiques publiques de l'annuaire."
+    }
+  ]
+}

@@ -70,6 +70,11 @@ const nextConfig: NextConfig = {
         destination: "https://pajkom.com/:path*",
         permanent: true,
       },
+      {
+        source: "/a-propos",
+        destination: "/qui-sommes-nous",
+        permanent: true,
+      },
     ];
   },
   async headers() {
@@ -91,6 +96,24 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), geolocation=(), microphone=(self)",
           },
+        ],
+      },
+      {
+        source: "/((?!api|admin|gerer|_next|icons|fonts|images|marketing).*)",
+        headers: [
+          {
+            key: "Link",
+            value:
+              '</llms.txt>; rel="describedby"; type="text/markdown", </.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
+          },
+        ],
+      },
+      {
+        source: "/.well-known/mcp/server-card.json",
+        headers: [
+          { key: "Content-Type", value: "application/json; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=3600, s-maxage=3600" },
+          { key: "Access-Control-Allow-Origin", value: "*" },
         ],
       },
       {

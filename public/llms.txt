@@ -52,3 +52,8 @@
 - [Boutique officielle](https://pajkom.com/boutique) : Annuaire papier des Pages Jaunes et produits dérivés Pajkom.
 - [Contact](https://pajkom.com/contact) : Support WhatsApp, points relais et contact e-mail.
 - [Sitemap XML](https://pajkom.com/sitemap.xml) : Index XML dynamique complet.
+
+## Accès Agents IA (MCP & Markdown)
+- [MCP Server Card](https://pajkom.com/.well-known/mcp/server-card.json) : Descripteur officiel du serveur MCP public en lecture seule.
+- [Endpoint MCP Streamable HTTP](https://pajkom.com/api/mcp) : Outils JSON-RPC 2.0 (`pajkom_search_listings`, `pajkom_get_listing`, `pajkom_get_directory_overview`) connectés en temps réel à l'annuaire public.
+- Négociation Markdown : envoyer `Accept: text/markdown` sur `https://pajkom.com/` retourne une version Markdown légère sans HTML.
