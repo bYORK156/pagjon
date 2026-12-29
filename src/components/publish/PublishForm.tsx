@@ -348,7 +348,7 @@ export function PublishForm({
                 })}
               </div>
 
-              <div className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-4 md:p-5">
+              <div className="flex flex-col gap-3 rounded-[28px] border-2 border-[#111111] bg-white p-4 shadow-[0_8px_24px_rgba(17,17,17,0.08)] md:p-5">
                 <h2 className="text-lg font-semibold text-[#111111]">
                   Choisissez une catégorie
                 </h2>
@@ -391,7 +391,7 @@ export function PublishForm({
             {/* Step 2: Information, Island & Contact */}
             <section
               className={cn(
-                "flex flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-5 md:p-6",
+                "flex flex-col gap-4 rounded-[28px] border-2 border-[#111111] bg-white p-5 shadow-[0_8px_24px_rgba(17,17,17,0.08)] md:p-6",
                 step !== 2 ? "hidden lg:flex" : "flex",
               )}
             >

@@ -86,7 +86,7 @@ export function ImageUploader({ onChange }: ImageUploaderProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-[28px] border border-outline-variant bg-white p-4 md:p-5">
+    <div className="flex flex-col gap-3 rounded-[28px] border-2 border-[#111111] bg-white p-4 shadow-[0_8px_24px_rgba(17,17,17,0.08)] md:p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-canvas text-[#111111]">

@@ -36,7 +36,7 @@ export function ContactForm() {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-[28px] border border-outline-variant bg-white p-5 md:p-7">
+    <div className="flex flex-col gap-4 rounded-[28px] border-2 border-[#111111] bg-white p-5 shadow-[0_8px_24px_rgba(17,17,17,0.08)] md:p-7">
       <h2 className="text-xl font-semibold text-[#111111] md:text-2xl">
         Envoyer un message
       </h2>
