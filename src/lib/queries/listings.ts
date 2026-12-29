@@ -5,6 +5,7 @@ import type {
   IslandCode,
   LocationRow,
   ListingType,
+  PriceCurrency,
   PublicListingWithRelations,
 } from "@/types/database";
 
@@ -48,6 +49,9 @@ const LISTING_PROJECTION_P3 = `
   title,
   description,
   price_kmf,
+  price_currency,
+  price_eur,
+  accepts_eur,
   location_id,
   landmark,
   has_whatsapp,
@@ -95,6 +99,9 @@ interface RawListingRow {
   title: string;
   description: string | null;
   price_kmf: number | null;
+  price_currency?: PriceCurrency;
+  price_eur?: number | null;
+  accepts_eur?: boolean;
   location_id: number;
   landmark: string | null;
   has_whatsapp: boolean;
@@ -133,6 +140,12 @@ function hydrateListings(
     return [
       {
         ...row,
+        price_currency: row.price_currency === "EUR" ? "EUR" : "KMF",
+        price_eur:
+          row.price_eur !== null && row.price_eur !== undefined
+            ? Number(row.price_eur)
+            : null,
+        accepts_eur: Boolean(row.accepts_eur || row.price_currency === "EUR"),
         is_featured: Boolean(row.is_featured),
         featured_until: row.featured_until ?? null,
         is_claimed: row.is_claimed ?? true,

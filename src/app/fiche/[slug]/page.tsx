@@ -19,7 +19,7 @@ import { getSiteUrl, ISLANDS, SITE_NAME } from "@/lib/constants";
 import { getListingBySlug } from "@/lib/queries/listings";
 import {
   cn,
-  formatKmfPrice,
+  formatListingPrice,
   getIslandBadgeWashClass,
   isActivelyFeatured,
 } from "@/lib/utils";
@@ -130,6 +130,18 @@ export default async function ListingDetailPage({
         ? "Entraide"
         : "Pros";
 
+  const formattedPrice = formatListingPrice(listing);
+  const schemaPrice =
+    listing.price_currency === "EUR" && listing.price_eur !== null
+      ? listing.price_eur
+      : listing.price_kmf;
+  const schemaCurrency =
+    listing.price_currency === "EUR" && listing.price_eur !== null
+      ? "EUR"
+      : listing.price_kmf !== null
+        ? "KMF"
+        : undefined;
+
   const siteUrl = getSiteUrl();
   const listingSchema =
     listing.listing_type === "pro"
@@ -142,6 +154,7 @@ export default async function ListingDetailPage({
             `${listing.category.name_fr} à ${listing.location.city} (${islandShort})`,
           url: canonicalUrl,
           image: firstImage ? [firstImage] : undefined,
+          currenciesAccepted: listing.accepts_eur ? "KMF, EUR" : "KMF",
           address: {
             "@type": "PostalAddress",
             addressLocality: listing.location.city,
@@ -160,8 +173,8 @@ export default async function ListingDetailPage({
             listing.description ||
             `${listing.category.name_fr} à ${listing.location.city} (${islandShort})`,
           url: canonicalUrl,
-          price: listing.price_kmf ?? undefined,
-          priceCurrency: listing.price_kmf !== null ? "KMF" : undefined,
+          price: schemaPrice ?? undefined,
+          priceCurrency: schemaCurrency,
           availability: "https://schema.org/InStock",
           areaServed: `${listing.location.city}, ${islandShort}`,
         };
@@ -350,10 +363,27 @@ export default async function ListingDetailPage({
                 ) : null}
               </div>
 
-              {listing.price_kmf !== null ? (
-                <p className="text-2xl font-semibold text-[#111111] tabular-nums">
-                  {formatKmfPrice(listing.price_kmf)}
-                </p>
+              {formattedPrice || listing.accepts_eur ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {formattedPrice ? (
+                    <div className="flex items-baseline gap-2 tabular-nums">
+                      <p className="text-2xl font-semibold text-[#111111]">
+                        {formattedPrice.primary}
+                      </p>
+                      {formattedPrice.secondary ? (
+                        <span className="text-sm font-medium text-surface-variant-text">
+                          ({formattedPrice.secondary})
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {listing.accepts_eur ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-flag-blue px-3 py-1 text-xs font-semibold text-flag-blue-ink">
+                      <MaterialIcon name="euro" className="text-[14px]" />
+                      Paiement en € accepté
+                    </span>
+                  ) : null}
+                </div>
               ) : null}
 
               <div className="flex items-start gap-2.5">

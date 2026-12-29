@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS public.listings (
   title TEXT NOT NULL,
   description TEXT,
   price_kmf INT CHECK (price_kmf IS NULL OR price_kmf >= 0),
+  price_currency TEXT NOT NULL DEFAULT 'KMF' CHECK (price_currency IN ('KMF', 'EUR')),
+  price_eur NUMERIC(10, 2) CHECK (price_eur IS NULL OR price_eur >= 0),
+  accepts_eur BOOLEAN NOT NULL DEFAULT false,
 
   -- Localisation adaptée aux Comores
   location_id INT NOT NULL REFERENCES public.locations(id),
@@ -167,7 +170,10 @@ SELECT
   contact_clicks_count,
   expires_at,
   created_at,
-  updated_at
+  updated_at,
+  price_currency,
+  price_eur,
+  accepts_eur
 FROM public.listings
 WHERE status = 'published'
   AND (expires_at IS NULL OR expires_at > NOW());
@@ -236,6 +242,7 @@ CREATE POLICY "Public read published listings"
 REVOKE SELECT ON public.listings FROM anon, authenticated;
 GRANT SELECT (
   id, slug, listing_type, category_id, title, description, price_kmf,
+  price_currency, price_eur, accepts_eur,
   location_id, landmark, has_whatsapp, contact_name,
   image_urls, audio_url, status, is_verified, is_featured, featured_until,
   is_claimed, views_count, contact_clicks_count, expires_at,

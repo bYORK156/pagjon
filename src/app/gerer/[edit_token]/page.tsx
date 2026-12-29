@@ -34,7 +34,7 @@ export default async function ManageListingPage({
     let { data, error } = await admin
       .from("listings")
       .select(
-        "slug, listing_type, title, description, price_kmf, landmark, phone_number, has_whatsapp, image_urls, audio_url, status, expires_at, location_id",
+        "slug, listing_type, title, description, price_kmf, price_currency, price_eur, accepts_eur, landmark, phone_number, has_whatsapp, image_urls, audio_url, status, expires_at, location_id",
       )
       .eq("edit_token", editToken)
       .maybeSingle();
@@ -47,7 +47,15 @@ export default async function ManageListingPage({
         )
         .eq("edit_token", editToken)
         .maybeSingle();
-      data = fallback.data ? { ...fallback.data, expires_at: null } : null;
+      data = fallback.data
+        ? {
+            ...fallback.data,
+            price_currency: "KMF" as const,
+            price_eur: null,
+            accepts_eur: false,
+            expires_at: null,
+          }
+        : null;
       error = fallback.error;
     }
 
@@ -80,6 +88,12 @@ export default async function ManageListingPage({
         title: listingData.title,
         description: listingData.description,
         price_kmf: listingData.price_kmf,
+        price_currency: listingData.price_currency ?? "KMF",
+        price_eur:
+          listingData.price_eur !== null && listingData.price_eur !== undefined
+            ? Number(listingData.price_eur)
+            : null,
+        accepts_eur: Boolean(listingData.accepts_eur),
         landmark: listingData.landmark,
         phone_number: listingData.phone_number,
         has_whatsapp: listingData.has_whatsapp,

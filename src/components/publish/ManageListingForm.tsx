@@ -14,8 +14,21 @@ import {
   toggleListingArchiveAction,
   updateListingAction,
 } from "@/lib/actions/listings";
-import { cn, displayPhoneNumber, formatKmfPrice } from "@/lib/utils";
-import type { ListingStatus, ListingType } from "@/types/database";
+import {
+  cn,
+  convertEurToKmf,
+  convertKmfToEur,
+  displayPhoneNumber,
+  formatEurPrice,
+  formatKmfPrice,
+  formatListingPrice,
+  parsePriceInput,
+} from "@/lib/utils";
+import type {
+  ListingStatus,
+  ListingType,
+  PriceCurrency,
+} from "@/types/database";
 
 interface ManageListingData {
   slug: string;
@@ -23,6 +36,9 @@ interface ManageListingData {
   title: string;
   description: string | null;
   price_kmf: number | null;
+  price_currency: PriceCurrency;
+  price_eur: number | null;
+  accepts_eur: boolean;
   landmark: string | null;
   phone_number: string;
   has_whatsapp: boolean;
@@ -48,8 +64,18 @@ export function ManageListingForm({
   const [phoneNumber, setPhoneNumber] = useState(
     displayPhoneNumber(initial.phone_number),
   );
-  const [priceKmf, setPriceKmf] = useState(
-    initial.price_kmf !== null ? String(initial.price_kmf) : "",
+  const [priceCurrency, setPriceCurrency] = useState<PriceCurrency>(
+    initial.price_currency === "EUR" ? "EUR" : "KMF",
+  );
+  const [priceAmount, setPriceAmount] = useState(
+    initial.price_currency === "EUR" && initial.price_eur !== null
+      ? String(initial.price_eur)
+      : initial.price_kmf !== null
+        ? String(initial.price_kmf)
+        : "",
+  );
+  const [acceptsEur, setAcceptsEur] = useState(
+    initial.accepts_eur || initial.price_currency === "EUR",
   );
   const [landmark, setLandmark] = useState(initial.landmark ?? "");
   const [description, setDescription] = useState(initial.description ?? "");
@@ -72,7 +98,12 @@ export function ManageListingForm({
     const formData = new FormData();
     formData.set("title", title.trim());
     formData.set("phone_number", phoneNumber.trim());
-    formData.set("price_kmf", priceKmf.trim());
+    formData.set("price_currency", priceCurrency);
+    formData.set("price_amount", priceAmount.trim());
+    formData.set(
+      "accepts_eur",
+      priceCurrency === "EUR" || acceptsEur ? "true" : "false",
+    );
     formData.set("landmark", landmark.trim());
     formData.set("description", description.trim());
     formData.set("has_whatsapp", hasWhatsApp ? "true" : "false");
@@ -134,12 +165,24 @@ export function ManageListingForm({
     });
   }
 
-  const parsedPrice = (() => {
-    const digits = priceKmf.replace(/\D/g, "");
-    if (!digits) return null;
-    const n = Number.parseInt(digits, 10);
-    return Number.isFinite(n) ? n : null;
-  })();
+  const parsedAmount = parsePriceInput(priceAmount, priceCurrency);
+  const previewPrice = formatListingPrice({
+    price_currency: priceCurrency,
+    price_eur: priceCurrency === "EUR" ? parsedAmount : null,
+    price_kmf:
+      priceCurrency === "EUR"
+        ? parsedAmount !== null
+          ? convertEurToKmf(parsedAmount)
+          : null
+        : parsedAmount,
+  });
+  const effectiveAcceptsEur = priceCurrency === "EUR" || acceptsEur;
+  const priceConversionHint =
+    parsedAmount !== null && parsedAmount > 0
+      ? priceCurrency === "EUR"
+        ? `≈ ${formatKmfPrice(convertEurToKmf(parsedAmount))} · taux fixe`
+        : `≈ ${formatEurPrice(convertKmfToEur(parsedAmount))} · taux fixe`
+      : null;
 
   const isArchived = status === "archived";
   const isModeratedLocked = status === "pending" || status === "rejected";
@@ -264,17 +307,49 @@ export function ManageListingForm({
                   htmlFor="manage-price"
                   className="text-sm font-medium text-[#111111]"
                 >
-                  Tarif (KMF)
+                  Tarif ({priceCurrency === "EUR" ? "€" : "KMF"})
                 </label>
-                <input
-                  id="manage-price"
-                  type="text"
-                  inputMode="numeric"
-                  value={priceKmf}
-                  onChange={(e) => setPriceKmf(e.target.value)}
-                  placeholder="Optionnel"
-                  className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] tabular-nums focus:border-deep-charcoal focus:bg-white"
-                />
+                <div className="flex overflow-hidden rounded-2xl border border-outline-variant bg-surface-canvas focus-within:border-deep-charcoal focus-within:bg-white">
+                  <input
+                    id="manage-price"
+                    type="text"
+                    inputMode={priceCurrency === "EUR" ? "decimal" : "numeric"}
+                    value={priceAmount}
+                    onChange={(e) => setPriceAmount(e.target.value)}
+                    placeholder="Optionnel"
+                    className="min-h-12 w-full flex-1 border-0 bg-transparent px-4 text-base text-[#111111] tabular-nums"
+                  />
+                  <div
+                    role="group"
+                    aria-label="Devise du tarif"
+                    className="flex shrink-0 items-center gap-1 bg-surface-variant/60 p-1"
+                  >
+                    {(["KMF", "EUR"] as const).map((curr) => {
+                      const active = priceCurrency === curr;
+                      return (
+                        <button
+                          key={curr}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setPriceCurrency(curr)}
+                          className={cn(
+                            "min-h-10 rounded-xl px-2.5 text-xs font-semibold transition-colors",
+                            active
+                              ? "bg-deep-charcoal text-sun-gold"
+                              : "text-[#111111] hover:bg-white/70",
+                          )}
+                        >
+                          {curr === "EUR" ? "€" : "KMF"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {priceConversionHint ? (
+                  <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                    {priceConversionHint}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -310,17 +385,32 @@ export function ManageListingForm({
               />
             </div>
 
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-surface-canvas px-4">
-              <input
-                type="checkbox"
-                checked={hasWhatsApp}
-                onChange={(e) => setHasWhatsApp(e.target.checked)}
-                className="h-5 w-5 rounded accent-deep-charcoal"
-              />
-              <span className="text-sm font-medium text-[#111111]">
-                Disponible sur WhatsApp
-              </span>
-            </label>
+            <div className="flex flex-wrap gap-3">
+              <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-surface-canvas px-4">
+                <input
+                  type="checkbox"
+                  checked={hasWhatsApp}
+                  onChange={(e) => setHasWhatsApp(e.target.checked)}
+                  className="h-5 w-5 rounded accent-deep-charcoal"
+                />
+                <span className="text-sm font-medium text-[#111111]">
+                  Disponible sur WhatsApp
+                </span>
+              </label>
+
+              <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 rounded-2xl bg-surface-canvas px-4">
+                <input
+                  type="checkbox"
+                  checked={effectiveAcceptsEur}
+                  disabled={priceCurrency === "EUR"}
+                  onChange={(e) => setAcceptsEur(e.target.checked)}
+                  className="h-5 w-5 rounded accent-deep-charcoal disabled:opacity-70"
+                />
+                <span className="text-sm font-medium text-[#111111]">
+                  Paiement en € accepté
+                </span>
+              </label>
+            </div>
 
             <VoiceRecorder
               variant="compact"
@@ -355,10 +445,20 @@ export function ManageListingForm({
                 <p className="mt-1 truncate text-base font-semibold text-charcoal-deep">
                   {title || "Sans titre"}
                 </p>
-                {parsedPrice !== null ? (
+                {previewPrice ? (
                   <p className="text-sm font-medium text-charcoal-deep tabular-nums">
-                    {formatKmfPrice(parsedPrice)}
+                    {previewPrice.primary}
+                    {previewPrice.secondary ? (
+                      <span className="ml-1.5 text-xs text-surface-variant-text">
+                        ({previewPrice.secondary})
+                      </span>
+                    ) : null}
                   </p>
+                ) : null}
+                {effectiveAcceptsEur ? (
+                  <span className="mt-1 inline-flex rounded-full bg-flag-blue px-2 py-0.5 text-[11px] font-semibold text-flag-blue-ink">
+                    Paiement € accepté
+                  </span>
                 ) : null}
               </div>
             </div>

@@ -136,6 +136,8 @@ export function AdminDashboard({
   const [seedLandmark, setSeedLandmark] = useState("");
   const [seedDescription, setSeedDescription] = useState("");
   const [seedPrice, setSeedPrice] = useState("");
+  const [seedCurrency, setSeedCurrency] = useState<"KMF" | "EUR">("KMF");
+  const [seedAcceptsEur, setSeedAcceptsEur] = useState(false);
   const [seedWhatsApp, setSeedWhatsApp] = useState(true);
   const [seedVerified, setSeedVerified] = useState(true);
   const [seedUnclaimed, setSeedUnclaimed] = useState(false);
@@ -190,7 +192,12 @@ export function AdminDashboard({
     formData.set("has_whatsapp", seedWhatsApp ? "true" : "false");
     formData.set("landmark", seedLandmark);
     formData.set("description", seedDescription);
-    formData.set("price_kmf", seedPrice);
+    formData.set("price_currency", seedCurrency);
+    formData.set("price_amount", seedPrice);
+    formData.set(
+      "accepts_eur",
+      seedCurrency === "EUR" || seedAcceptsEur ? "true" : "false",
+    );
     formData.set("is_verified", seedVerified ? "true" : "false");
     formData.set("is_unclaimed", seedUnclaimed ? "true" : "false");
 
@@ -206,6 +213,8 @@ export function AdminDashboard({
         setSeedLandmark("");
         setSeedDescription("");
         setSeedPrice("");
+        setSeedCurrency("KMF");
+        setSeedAcceptsEur(false);
         router.refresh();
       }
     });
@@ -1398,16 +1407,35 @@ export function AdminDashboard({
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="seed-price" className="text-sm font-medium">
-                    Prix KMF (optionnel)
+                    Prix ({seedCurrency === "EUR" ? "€" : "KMF"}) (optionnel)
                   </label>
-                  <input
-                    id="seed-price"
-                    type="text"
-                    inputMode="numeric"
-                    value={seedPrice}
-                    onChange={(e) => setSeedPrice(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base tabular-nums"
-                  />
+                  <div className="flex overflow-hidden rounded-2xl border border-outline-variant bg-surface-canvas">
+                    <input
+                      id="seed-price"
+                      type="text"
+                      inputMode={seedCurrency === "EUR" ? "decimal" : "numeric"}
+                      value={seedPrice}
+                      onChange={(e) => setSeedPrice(e.target.value)}
+                      className="min-h-12 w-full flex-1 border-0 bg-transparent px-4 text-base tabular-nums"
+                    />
+                    <div className="flex shrink-0 items-center gap-1 bg-surface-variant/60 p-1">
+                      {(["KMF", "EUR"] as const).map((curr) => (
+                        <button
+                          key={curr}
+                          type="button"
+                          onClick={() => setSeedCurrency(curr)}
+                          className={cn(
+                            "min-h-10 rounded-xl px-2.5 text-xs font-semibold",
+                            seedCurrency === curr
+                              ? "bg-deep-charcoal text-sun-gold"
+                              : "text-[#111111]",
+                          )}
+                        >
+                          {curr === "EUR" ? "€" : "KMF"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5 md:col-span-2">
@@ -1436,6 +1464,17 @@ export function AdminDashboard({
                       className="h-4 w-4 accent-deep-charcoal"
                     />
                     <span className="text-sm font-medium">WhatsApp</span>
+                  </label>
+
+                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-flag-blue/40 px-4">
+                    <input
+                      type="checkbox"
+                      checked={seedCurrency === "EUR" || seedAcceptsEur}
+                      disabled={seedCurrency === "EUR"}
+                      onChange={(e) => setSeedAcceptsEur(e.target.checked)}
+                      className="h-4 w-4 accent-deep-charcoal"
+                    />
+                    <span className="text-sm font-medium">€ accepté</span>
                   </label>
 
                   <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">

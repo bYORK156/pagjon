@@ -12,7 +12,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyIndexNow } from "@/lib/indexnow";
 import { buildDirectoryUrl } from "@/lib/urls";
-import { generateListingSlug, phoneSchema } from "@/lib/utils";
+import {
+  convertEurToKmf,
+  generateListingSlug,
+  parsePriceInput,
+  phoneSchema,
+} from "@/lib/utils";
 import type { ListingStatus, ReportStatus } from "@/types/database";
 
 export interface AdminActionResult {
@@ -49,18 +54,9 @@ const quickSeedSchema = z.object({
   has_whatsapp: z.boolean(),
   landmark: z.string().trim().max(160).optional().or(z.literal("")),
   description: z.string().trim().max(1000).optional().or(z.literal("")),
-  price_kmf: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => {
-      if (!val) return null;
-      const digits = val.replace(/\D/g, "");
-      if (!digits) return null;
-      const parsed = Number.parseInt(digits, 10);
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-    }),
+  price_currency: z.enum(["KMF", "EUR"]).default("KMF"),
+  price_raw: z.string().trim().optional().or(z.literal("")),
+  accepts_eur: z.boolean().default(false),
   is_verified: z.boolean(),
   is_claimed: z.boolean(),
 });
@@ -574,7 +570,9 @@ export async function quickSeedListingAction(
     has_whatsapp: formData.get("has_whatsapp") === "true",
     landmark: formData.get("landmark") ?? "",
     description: formData.get("description") ?? "",
-    price_kmf: formData.get("price_kmf") ?? "",
+    price_currency: formData.get("price_currency") === "EUR" ? "EUR" : "KMF",
+    price_raw: formData.get("price_amount") ?? formData.get("price_kmf") ?? "",
+    accepts_eur: formData.get("accepts_eur") === "true",
     is_verified: formData.get("is_verified") === "true",
     is_claimed: formData.get("is_unclaimed") !== "true",
   });
@@ -591,6 +589,20 @@ export async function quickSeedListingAction(
     const slug = generateListingSlug(parsed.data.title);
     const editToken = randomBytes(16).toString("hex");
 
+    const parsedAmount = parsePriceInput(
+      parsed.data.price_raw ?? "",
+      parsed.data.price_currency,
+    );
+    const priceEur = parsed.data.price_currency === "EUR" ? parsedAmount : null;
+    const priceKmf =
+      parsed.data.price_currency === "EUR"
+        ? priceEur !== null
+          ? convertEurToKmf(priceEur)
+          : null
+        : parsedAmount;
+    const acceptsEur =
+      parsed.data.price_currency === "EUR" ? true : parsed.data.accepts_eur;
+
     const baseInsert = {
       slug,
       listing_type: parsed.data.listing_type,
@@ -601,7 +613,7 @@ export async function quickSeedListingAction(
       has_whatsapp: parsed.data.has_whatsapp,
       landmark: parsed.data.landmark ? parsed.data.landmark : null,
       description: parsed.data.description ? parsed.data.description : null,
-      price_kmf: parsed.data.price_kmf,
+      price_kmf: priceKmf,
       image_urls: [],
       audio_url: null,
       edit_token: editToken,
@@ -614,6 +626,9 @@ export async function quickSeedListingAction(
 
     let { error } = await admin.from("listings").insert({
       ...baseInsert,
+      price_currency: parsed.data.price_currency,
+      price_eur: priceEur,
+      accepts_eur: acceptsEur,
       expires_at: expiresAt,
       is_claimed: parsed.data.is_claimed,
     });

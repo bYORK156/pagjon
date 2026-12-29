@@ -15,12 +15,20 @@ import {
   type PublishedListingSummary,
 } from "@/lib/actions/listings";
 import { ISLANDS } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import {
+  cn,
+  convertEurToKmf,
+  convertKmfToEur,
+  formatEurPrice,
+  formatKmfPrice,
+  parsePriceInput,
+} from "@/lib/utils";
 import type {
   CategoryRow,
   IslandCode,
   ListingType,
   LocationRow,
+  PriceCurrency,
 } from "@/types/database";
 
 interface PublishFormProps {
@@ -61,7 +69,9 @@ export function PublishForm({
   const [landmark, setLandmark] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [hasWhatsApp, setHasWhatsApp] = useState(true);
-  const [priceKmf, setPriceKmf] = useState("");
+  const [priceAmount, setPriceAmount] = useState("");
+  const [priceCurrency, setPriceCurrency] = useState<PriceCurrency>("KMF");
+  const [acceptsEur, setAcceptsEur] = useState(false);
   const [description, setDescription] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
 
@@ -87,6 +97,9 @@ export function PublishForm({
     const firstCity = locations.find((l) => l.island === nextIsland);
     if (firstCity) {
       setLocationId(firstCity.id);
+    }
+    if (!priceAmount.trim()) {
+      setPriceCurrency(nextIsland === "diaspora" ? "EUR" : "KMF");
     }
   }
 
@@ -129,7 +142,12 @@ export function PublishForm({
     formData.set("landmark", landmark.trim());
     formData.set("phone_number", phoneNumber.trim());
     formData.set("has_whatsapp", hasWhatsApp ? "true" : "false");
-    formData.set("price_kmf", priceKmf.trim());
+    formData.set("price_currency", priceCurrency);
+    formData.set("price_amount", priceAmount.trim());
+    formData.set(
+      "accepts_eur",
+      priceCurrency === "EUR" || acceptsEur ? "true" : "false",
+    );
     formData.set("description", description.trim());
     formData.set("website", website);
 
@@ -155,6 +173,13 @@ export function PublishForm({
   }
 
   const phonePrefix = island === "diaspora" ? "Intl" : "+269";
+  const parsedPricePreview = parsePriceInput(priceAmount, priceCurrency);
+  const priceConversionHint =
+    parsedPricePreview !== null && parsedPricePreview > 0
+      ? priceCurrency === "EUR"
+        ? `≈ ${formatKmfPrice(convertEurToKmf(parsedPricePreview))} · taux fixe`
+        : `≈ ${formatEurPrice(convertKmfToEur(parsedPricePreview))} · taux fixe`
+      : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
@@ -485,17 +510,51 @@ export function PublishForm({
                     htmlFor="publish-price"
                     className="text-sm font-medium text-[#111111]"
                   >
-                    Tarif en KMF (optionnel)
+                    Tarif en {priceCurrency === "EUR" ? "€ (EUR)" : "KMF"} (optionnel)
                   </label>
-                  <input
-                    id="publish-price"
-                    type="text"
-                    inputMode="numeric"
-                    value={priceKmf}
-                    onChange={(e) => setPriceKmf(e.target.value)}
-                    placeholder="Ex : 25 000"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] tabular-nums placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
-                  />
+                  <div className="flex overflow-hidden rounded-2xl border border-outline-variant bg-surface-canvas focus-within:border-deep-charcoal focus-within:bg-white">
+                    <input
+                      id="publish-price"
+                      type="text"
+                      inputMode={priceCurrency === "EUR" ? "decimal" : "numeric"}
+                      value={priceAmount}
+                      onChange={(e) => setPriceAmount(e.target.value)}
+                      placeholder={
+                        priceCurrency === "EUR" ? "Ex : 50" : "Ex : 25 000"
+                      }
+                      className="min-h-12 w-full flex-1 border-0 bg-transparent px-4 text-base text-[#111111] tabular-nums placeholder:text-muted-gray"
+                    />
+                    <div
+                      role="group"
+                      aria-label="Devise du tarif"
+                      className="flex shrink-0 items-center gap-1 bg-surface-variant/60 p-1"
+                    >
+                      {(["KMF", "EUR"] as const).map((curr) => {
+                        const active = priceCurrency === curr;
+                        return (
+                          <button
+                            key={curr}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setPriceCurrency(curr)}
+                            className={cn(
+                              "min-h-10 rounded-xl px-2.5 text-xs font-semibold transition-colors",
+                              active
+                                ? "bg-deep-charcoal text-sun-gold"
+                                : "text-[#111111] hover:bg-white/70",
+                            )}
+                          >
+                            {curr === "EUR" ? "€" : "KMF"}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {priceConversionHint ? (
+                    <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                      {priceConversionHint}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -524,6 +583,24 @@ export function PublishForm({
                   />
                   <span className="text-sm font-medium text-[#111111]">
                     Disponible sur WhatsApp
+                  </span>
+                </label>
+
+                <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface-canvas px-4 sm:col-span-2">
+                  <span className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={priceCurrency === "EUR" || acceptsEur}
+                      disabled={priceCurrency === "EUR"}
+                      onChange={(e) => setAcceptsEur(e.target.checked)}
+                      className="h-5 w-5 rounded accent-deep-charcoal disabled:opacity-70"
+                    />
+                    <span className="text-sm font-medium text-[#111111]">
+                      Paiement en euros (€) accepté sur place
+                    </span>
+                  </span>
+                  <span className="hidden rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink sm:inline-flex">
+                    {priceCurrency === "EUR" ? "Inclus" : "Diaspora"}
                   </span>
                 </label>
 

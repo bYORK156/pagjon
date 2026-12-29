@@ -11,7 +11,12 @@ import {
   hasValidImageSignature,
 } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateListingSlug, phoneSchema } from "@/lib/utils";
+import {
+  convertEurToKmf,
+  generateListingSlug,
+  parsePriceInput,
+  phoneSchema,
+} from "@/lib/utils";
 import type { ListingStatus } from "@/types/database";
 
 const MAX_IMAGES = 3;
@@ -49,18 +54,9 @@ const publishSchema = z.object({
     .max(1000, "Maximum 1000 caractères")
     .optional()
     .or(z.literal("")),
-  price_kmf: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => {
-      if (!val) return null;
-      const digits = val.replace(/\D/g, "");
-      if (!digits) return null;
-      const parsed = Number.parseInt(digits, 10);
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-    }),
+  price_currency: z.enum(["KMF", "EUR"]).default("KMF"),
+  price_raw: z.string().trim().optional().or(z.literal("")),
+  accepts_eur: z.boolean().default(false),
   location_id: z.coerce.number().int().positive("Choisissez une ville"),
   landmark: z
     .string()
@@ -91,18 +87,9 @@ const updateSchema = z.object({
     .max(1000, "Maximum 1000 caractères")
     .optional()
     .or(z.literal("")),
-  price_kmf: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => {
-      if (!val) return null;
-      const digits = val.replace(/\D/g, "");
-      if (!digits) return null;
-      const parsed = Number.parseInt(digits, 10);
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-    }),
+  price_currency: z.enum(["KMF", "EUR"]).default("KMF"),
+  price_raw: z.string().trim().optional().or(z.literal("")),
+  accepts_eur: z.boolean().default(false),
   landmark: z
     .string()
     .trim()
@@ -187,7 +174,9 @@ export async function publishListingAction(
     category_id: formData.get("category_id"),
     title: formData.get("title"),
     description: formData.get("description") ?? "",
-    price_kmf: formData.get("price_kmf") ?? "",
+    price_currency: formData.get("price_currency") === "EUR" ? "EUR" : "KMF",
+    price_raw: formData.get("price_amount") ?? formData.get("price_kmf") ?? "",
+    accepts_eur: formData.get("accepts_eur") === "true",
     location_id: formData.get("location_id"),
     landmark: formData.get("landmark") ?? "",
     phone_number: formData.get("phone_number"),
@@ -358,13 +347,23 @@ export async function publishListingAction(
     // Insert listing in manual moderation queue (`pending`) by default at launch;
     // petites annonces get an automatic 30-day expiration date.
     const expiresAt = computeExpiresAt(data.listing_type);
+    const parsedAmount = parsePriceInput(data.price_raw ?? "", data.price_currency);
+    const priceEur = data.price_currency === "EUR" ? parsedAmount : null;
+    const priceKmf =
+      data.price_currency === "EUR"
+        ? priceEur !== null
+          ? convertEurToKmf(priceEur)
+          : null
+        : parsedAmount;
+    const acceptsEur = data.price_currency === "EUR" ? true : data.accepts_eur;
+
     const baseInsert = {
       slug,
       listing_type: data.listing_type,
       category_id: data.category_id,
       title: data.title,
       description: data.description ? data.description : null,
-      price_kmf: data.price_kmf,
+      price_kmf: priceKmf,
       location_id: data.location_id,
       landmark: data.landmark ? data.landmark : null,
       phone_number: data.phone_number,
@@ -379,10 +378,13 @@ export async function publishListingAction(
 
     let { error: insertError } = await admin.from("listings").insert({
       ...baseInsert,
+      price_currency: data.price_currency,
+      price_eur: priceEur,
+      accepts_eur: acceptsEur,
       expires_at: expiresAt,
     });
 
-    // Zero-downtime fallback if P1 SQL migration (`expires_at`) has not yet been applied
+    // Zero-downtime fallback if newer SQL migrations have not yet been applied
     if (
       insertError &&
       (insertError.code === "42703" || insertError.code === "PGRST204")
@@ -459,7 +461,9 @@ export async function updateListingAction(
   const parsed = updateSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") ?? "",
-    price_kmf: formData.get("price_kmf") ?? "",
+    price_currency: formData.get("price_currency") === "EUR" ? "EUR" : "KMF",
+    price_raw: formData.get("price_amount") ?? formData.get("price_kmf") ?? "",
+    accepts_eur: formData.get("accepts_eur") === "true",
     landmark: formData.get("landmark") ?? "",
     phone_number: formData.get("phone_number"),
     has_whatsapp: formData.get("has_whatsapp") === "true",
@@ -526,18 +530,49 @@ export async function updateListingAction(
       audioUrl = publicAudio.publicUrl;
     }
 
-    const { error: updateError } = await admin
+    const parsedAmount = parsePriceInput(
+      parsed.data.price_raw ?? "",
+      parsed.data.price_currency,
+    );
+    const priceEur = parsed.data.price_currency === "EUR" ? parsedAmount : null;
+    const priceKmf =
+      parsed.data.price_currency === "EUR"
+        ? priceEur !== null
+          ? convertEurToKmf(priceEur)
+          : null
+        : parsedAmount;
+    const acceptsEur =
+      parsed.data.price_currency === "EUR" ? true : parsed.data.accepts_eur;
+
+    const baseUpdate = {
+      title: parsed.data.title,
+      description: parsed.data.description ? parsed.data.description : null,
+      price_kmf: priceKmf,
+      landmark: parsed.data.landmark ? parsed.data.landmark : null,
+      phone_number: parsed.data.phone_number,
+      has_whatsapp: parsed.data.has_whatsapp,
+      audio_url: audioUrl,
+    };
+
+    let { error: updateError } = await admin
       .from("listings")
       .update({
-        title: parsed.data.title,
-        description: parsed.data.description ? parsed.data.description : null,
-        price_kmf: parsed.data.price_kmf,
-        landmark: parsed.data.landmark ? parsed.data.landmark : null,
-        phone_number: parsed.data.phone_number,
-        has_whatsapp: parsed.data.has_whatsapp,
-        audio_url: audioUrl,
+        ...baseUpdate,
+        price_currency: parsed.data.price_currency,
+        price_eur: priceEur,
+        accepts_eur: acceptsEur,
       })
       .eq("id", existing.id);
+
+    if (
+      updateError &&
+      (updateError.code === "42703" || updateError.code === "PGRST204")
+    ) {
+      ({ error: updateError } = await admin
+        .from("listings")
+        .update(baseUpdate)
+        .eq("id", existing.id));
+    }
 
     if (updateError) {
       return {
@@ -548,6 +583,9 @@ export async function updateListingAction(
 
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
     revalidatePath(`/fiche/${existing.slug}`);
     revalidatePath(`/gerer/${tokenCheck.data}`);
 
@@ -618,6 +656,9 @@ export async function toggleListingArchiveAction(
 
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
     revalidatePath(`/fiche/${existing.slug}`);
     revalidatePath(`/gerer/${tokenCheck.data}`);
 
@@ -692,6 +733,9 @@ export async function renewListingExpirationAction(
 
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
     revalidatePath(`/fiche/${existing.slug}`);
     revalidatePath(`/gerer/${tokenCheck.data}`);
 

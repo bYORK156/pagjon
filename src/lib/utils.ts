@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PriceCurrency } from "@/types/database";
 
 const COMOROS_COUNTRY_CODE = "269";
 
@@ -114,10 +115,122 @@ export function generateListingSlug(title: string): string {
 }
 
 /**
+ * Official fixed parity between Euro and Comorian Franc (Banque Centrale des Comores).
+ */
+export const EUR_TO_KMF_RATE = 491.96775;
+
+/**
  * Formats a price in Comorian Francs (KMF).
  */
 export function formatKmfPrice(amount: number): string {
-  return `${new Intl.NumberFormat("fr-FR").format(amount)} KMF`;
+  return `${new Intl.NumberFormat("fr-FR").format(Math.round(amount))} KMF`;
+}
+
+/**
+ * Formats a price in Euros (EUR).
+ */
+export function formatEurPrice(amount: number): string {
+  const isWhole = Math.abs(amount - Math.round(amount)) < 0.005;
+  return `${new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: isWhole ? 0 : 2,
+  }).format(amount)} €`;
+}
+
+/**
+ * Converts Euros to Comorian Francs using the official fixed parity.
+ */
+export function convertEurToKmf(eur: number): number {
+  return Math.round(eur * EUR_TO_KMF_RATE);
+}
+
+/**
+ * Converts Comorian Francs to Euros using the official fixed parity.
+ */
+export function convertKmfToEur(kmf: number): number {
+  const raw = kmf / EUR_TO_KMF_RATE;
+  if (raw > 0 && raw < 10) {
+    return Math.round(raw * 10) / 10;
+  }
+  return Math.round(raw);
+}
+
+/**
+ * Parses a user-entered numeric price string according to the chosen currency.
+ */
+export function parsePriceInput(
+  raw: string,
+  currency: PriceCurrency,
+): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (currency === "EUR") {
+    const cleaned = trimmed
+      .replace(/\s+/g, "")
+      .replace(/€/g, "")
+      .replace(",", ".");
+    if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) {
+      const digitsOnly = cleaned.replace(/[^\d.]/g, "");
+      if (!digitsOnly) return null;
+      const parsed = Number.parseFloat(digitsOnly);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10_000_000) {
+        return null;
+      }
+      return Math.round(parsed * 100) / 100;
+    }
+    const parsed = Number.parseFloat(cleaned);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10_000_000) {
+      return null;
+    }
+    return Math.round(parsed * 100) / 100;
+  }
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return null;
+  const parsed = Number.parseInt(digits, 10);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 2_000_000_000) {
+    return null;
+  }
+  return parsed;
+}
+
+/**
+ * Formats a listing's primary price and its automatic fixed-rate equivalent.
+ */
+export function formatListingPrice(listing: {
+  price_kmf: number | null;
+  price_currency?: PriceCurrency | null;
+  price_eur?: number | null;
+}): { primary: string; secondary: string | null } | null {
+  if (
+    listing.price_currency === "EUR" &&
+    listing.price_eur !== null &&
+    listing.price_eur !== undefined
+  ) {
+    const eur = Number(listing.price_eur);
+    if (!Number.isFinite(eur)) return null;
+    const kmf =
+      listing.price_kmf !== null && listing.price_kmf !== undefined
+        ? Number(listing.price_kmf)
+        : convertEurToKmf(eur);
+    return {
+      primary: formatEurPrice(eur),
+      secondary: eur > 0 ? `≈ ${formatKmfPrice(kmf)}` : null,
+    };
+  }
+
+  if (listing.price_kmf !== null && listing.price_kmf !== undefined) {
+    const kmf = Number(listing.price_kmf);
+    if (!Number.isFinite(kmf)) return null;
+    const eur = convertKmfToEur(kmf);
+    return {
+      primary: formatKmfPrice(kmf),
+      secondary: kmf > 0 ? `≈ ${formatEurPrice(eur)}` : null,
+    };
+  }
+
+  return null;
 }
 
 /**

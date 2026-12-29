@@ -15,7 +15,7 @@ import { searchListings } from "@/lib/queries/listings";
 import { buildDirectoryUrl } from "@/lib/urls";
 import {
   cn,
-  formatKmfPrice,
+  formatListingPrice,
   getIslandBadgeWashClass,
   isActivelyFeatured,
 } from "@/lib/utils";
@@ -375,11 +375,23 @@ export async function DirectoryView({
                             </span>
                           </div>
 
-                          {listing.price_kmf !== null ? (
-                            <span className="text-sm font-semibold text-[#111111] tabular-nums">
-                              {formatKmfPrice(listing.price_kmf)}
-                            </span>
-                          ) : null}
+                          {(() => {
+                            const formattedPrice = formatListingPrice(listing);
+                            return formattedPrice ? (
+                              <span className="inline-flex items-baseline gap-1 text-sm font-semibold text-[#111111] tabular-nums">
+                                <span>{formattedPrice.primary}</span>
+                                {formattedPrice.secondary ? (
+                                  <span className="text-xs font-normal text-surface-variant-text">
+                                    ({formattedPrice.secondary})
+                                  </span>
+                                ) : null}
+                              </span>
+                            ) : listing.accepts_eur ? (
+                              <span className="rounded-full bg-flag-blue px-2 py-0.5 text-[11px] font-semibold text-flag-blue-ink">
+                                € accepté
+                              </span>
+                            ) : null;
+                          })()}
                         </div>
 
                         <h2 className="truncate text-lg font-semibold leading-snug text-[#111111] lg:text-base">
@@ -428,23 +440,61 @@ export async function DirectoryView({
                           Sponsorisé
                         </span>
                       ) : null}
-                      {listing.is_verified ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-comoros-green px-3 py-1 text-xs font-semibold text-white">
-                          <MaterialIcon name="verified" className="text-[14px]" />
-                          PRO VÉRIFIÉ
-                        </span>
-                      ) : listing.price_kmf !== null ? (
-                        <span className="text-base font-semibold text-[#111111] tabular-nums">
-                          {formatKmfPrice(listing.price_kmf)}
-                        </span>
-                      ) : !isSponsored ? (
-                        <Link
-                          href={`/categorie/${listing.category.slug}`}
-                          className="text-sm text-surface-variant-text hover:underline"
-                        >
-                          {listing.category.name_fr}
-                        </Link>
-                      ) : null}
+                      {(() => {
+                        const formattedPrice = formatListingPrice(listing);
+                        if (listing.is_verified) {
+                          return (
+                            <>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-comoros-green px-3 py-1 text-xs font-semibold text-white">
+                                <MaterialIcon name="verified" className="text-[14px]" />
+                                PRO VÉRIFIÉ
+                              </span>
+                              {listing.accepts_eur ? (
+                                <span className="inline-flex items-center rounded-full bg-flag-blue px-2.5 py-0.5 text-[11px] font-semibold text-flag-blue-ink">
+                                  € accepté
+                                </span>
+                              ) : null}
+                            </>
+                          );
+                        }
+                        if (formattedPrice) {
+                          return (
+                            <div className="flex flex-col">
+                              <span className="text-base font-semibold text-[#111111] tabular-nums">
+                                {formattedPrice.primary}
+                              </span>
+                              {formattedPrice.secondary ? (
+                                <span className="text-xs text-surface-variant-text tabular-nums">
+                                  {formattedPrice.secondary}
+                                </span>
+                              ) : null}
+                              {listing.accepts_eur ? (
+                                <span className="mt-0.5 w-fit rounded-full bg-flag-blue px-2 py-0.5 text-[11px] font-semibold text-flag-blue-ink">
+                                  € accepté
+                                </span>
+                              ) : null}
+                            </div>
+                          );
+                        }
+                        if (listing.accepts_eur) {
+                          return (
+                            <span className="inline-flex items-center rounded-full bg-flag-blue px-2.5 py-0.5 text-xs font-semibold text-flag-blue-ink">
+                              Paiement € accepté
+                            </span>
+                          );
+                        }
+                        if (!isSponsored) {
+                          return (
+                            <Link
+                              href={`/categorie/${listing.category.slug}`}
+                              className="text-sm text-surface-variant-text hover:underline"
+                            >
+                              {listing.category.name_fr}
+                            </Link>
+                          );
+                        }
+                        return null;
+                      })()}
                     </div>
 
                     {/* Contact Actions */}

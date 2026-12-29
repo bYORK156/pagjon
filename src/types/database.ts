@@ -12,6 +12,8 @@ export type ListingStatus = "pending" | "published" | "archived" | "rejected";
 
 export type IslandCode = "ngazidja" | "ndzuwani" | "mwali" | "diaspora";
 
+export type PriceCurrency = "KMF" | "EUR";
+
 export type ReportReason =
   | "faux_numero"
   | "arnaque"
@@ -54,6 +56,9 @@ export type ListingRow = {
   title: string;
   description: string | null;
   price_kmf: number | null;
+  price_currency: PriceCurrency;
+  price_eur: number | null;
+  accepts_eur: boolean;
   location_id: number;
   landmark: string | null;
   phone_number: string;
@@ -138,6 +143,9 @@ export interface Database {
           title: string;
           description?: string | null;
           price_kmf?: number | null;
+          price_currency?: PriceCurrency;
+          price_eur?: number | null;
+          accepts_eur?: boolean;
           location_id: number;
           landmark?: string | null;
           phone_number: string;
