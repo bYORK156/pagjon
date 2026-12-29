@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Blog & Actualités des Comores",
   description:
     "Actualités, guides et portraits d'artisans, professionnels et entreprises aux Comores (Ngazidja, Ndzuwani, Mwali) : ylang-ylang d'Anjouan, menuisiers de Moroni, énergie solaire à Mohéli et annuaire vocal de Volo-Volo.",
+  alternates: { canonical: "/blog" },
 };
 
 export default function BlogPage() {

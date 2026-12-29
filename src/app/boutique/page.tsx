@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Boutique officielle Pajkom Comores",
   description:
     "Boutique officielle Pajkom des Comores : réservez l'annuaire physique des Pages Jaunes et commandez en KMF cartes postales, totebag, marque-page, casquette, tee-shirt et stickers à Moroni, Mutsamudu, Fomboni et pour la diaspora.",
+  alternates: { canonical: "/boutique" },
 };
 
 export default function BoutiquePage() {

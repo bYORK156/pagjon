@@ -22,9 +22,6 @@ const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  alternates: {
-    canonical: "/",
-  },
   title: {
     default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,
@@ -76,7 +73,7 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="fr" className={urbanist.variable}>
+    <html lang="fr" data-scroll-behavior="smooth" className={urbanist.variable}>
       <head>
         <link
           rel="preload"

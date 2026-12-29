@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { ISLANDS } from "@/lib/constants";
+import { buildDirectoryUrl } from "@/lib/urls";
 import { cn } from "@/lib/utils";
 import type {
   CategoryRow,
@@ -49,8 +50,6 @@ export function ExplorerFilters({
     type?: string | null;
     verified?: boolean | null;
   }) {
-    const params = new URLSearchParams();
-
     const nextQ =
       overrides.q === undefined ? searchValue.trim() : (overrides.q ?? "").trim();
     const nextIsland =
@@ -70,15 +69,16 @@ export function ExplorerFilters({
         ? initialVerified
         : Boolean(overrides.verified);
 
-    if (nextQ) params.set("q", nextQ);
-    if (nextIsland) params.set("island", nextIsland);
-    if (nextCity) params.set("city", nextCity);
-    if (nextCategory) params.set("category", nextCategory);
-    if (nextType) params.set("type", nextType);
-    if (nextVerified) params.set("verified", "1");
-
-    const qs = params.toString();
-    router.push(qs ? `/explorer?${qs}` : "/explorer");
+    router.push(
+      buildDirectoryUrl({
+        q: nextQ || null,
+        island: nextIsland || null,
+        city: nextCity || null,
+        category: nextCategory || null,
+        type: nextType || null,
+        verified: nextVerified,
+      }),
+    );
   }
 
   function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {

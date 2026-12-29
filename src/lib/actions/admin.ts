@@ -10,6 +10,8 @@ import {
 } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { notifyIndexNow } from "@/lib/indexnow";
+import { buildDirectoryUrl } from "@/lib/urls";
 import { generateListingSlug, phoneSchema } from "@/lib/utils";
 import type { ListingStatus, ReportStatus } from "@/types/database";
 
@@ -245,7 +247,17 @@ export async function approveListingAction(
     revalidatePath("/admin");
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
+    revalidatePath("/plan-du-site");
     revalidatePath(`/fiche/${existing.slug}`);
+
+    void notifyIndexNow([
+      `/fiche/${existing.slug}`,
+      buildDirectoryUrl({ type: existing.listing_type }),
+      "/",
+    ]);
 
     return {
       success: true,
@@ -617,6 +629,16 @@ export async function quickSeedListingAction(
     revalidatePath("/admin");
     revalidatePath("/");
     revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
+    revalidatePath("/plan-du-site");
+
+    void notifyIndexNow([
+      `/fiche/${slug}`,
+      buildDirectoryUrl({ type: parsed.data.listing_type }),
+      "/",
+    ]);
 
     return {
       success: true,

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Qui sommes-nous ? Pajkom — Les Pages Jaunes officielles des Comores",
   description:
     "Découvrez Pajkom, le site officiel des Pages Jaunes aux Comores. Notre mission : connecter artisans, commerces et services vérifiés à Ngazidja, Ndzuwani, Mwali, Maore et dans la diaspora.",
+  alternates: { canonical: "/qui-sommes-nous" },
 };
 
 const KPIS = [
@@ -96,7 +97,7 @@ export default function QuiSommesNousPage() {
         "@type": "Organization",
         name: "Pajkom — Pages Jaunes des Comores",
         url: `${siteUrl}/qui-sommes-nous`,
-        email: "contact@pajkom.km",
+        email: "bonjour@pajkom.com",
         telephone: "+269 773 00 00",
         areaServed: [
           "Ngazidja",

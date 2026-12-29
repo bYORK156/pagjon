@@ -44,10 +44,10 @@ export default function ConfidentialitePage() {
           <p className="text-base text-surface-variant-text">
             Contact pour toute question relative à vos données personnelles :{" "}
             <a
-              href="mailto:nassuf@pajkom.com"
+              href="mailto:bonjour@pajkom.com"
               className="font-semibold text-[#111111] underline"
             >
-              nassuf@pajkom.com
+              bonjour@pajkom.com
             </a>
             .
           </p>
@@ -228,10 +228,10 @@ export default function ConfidentialitePage() {
               </strong>{" "}
               écrivez à{" "}
               <a
-                href="mailto:nassuf@pajkom.com"
+                href="mailto:bonjour@pajkom.com"
                 className="font-semibold text-[#111111] underline"
               >
-                nassuf@pajkom.com
+                bonjour@pajkom.com
               </a>{" "}
               en précisant le titre de la fiche ou le numéro concerné (réponse
               sous 30 jours maximum).

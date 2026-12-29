@@ -62,6 +62,16 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.pajkom.com" }],
+        destination: "https://pajkom.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

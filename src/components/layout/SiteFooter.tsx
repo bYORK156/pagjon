@@ -11,6 +11,7 @@ export type FooterActiveLink =
   | "blog"
   | "faq"
   | "urgences"
+  | "plan-du-site"
   | "none";
 
 interface SiteFooterProps {
@@ -248,6 +249,18 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
             className="inline-flex min-h-12 items-center px-1.5 font-medium text-surface-variant-text underline-offset-4 hover:text-[#111111] hover:underline"
           >
             Politique de confidentialité
+          </Link>
+          <Link
+            href="/plan-du-site"
+            aria-current={activeLink === "plan-du-site" ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-12 items-center px-1.5 underline-offset-4 hover:text-[#111111] hover:underline",
+              activeLink === "plan-du-site"
+                ? "font-semibold text-[#111111]"
+                : "font-medium text-surface-variant-text",
+            )}
+          >
+            Plan du site
           </Link>
         </div>
 

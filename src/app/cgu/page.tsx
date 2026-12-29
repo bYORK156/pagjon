@@ -133,10 +133,10 @@ export default function CguPage() {
             clic (faux numéro, arnaque, déjà vendu, contenu inapproprié). Vous
             pouvez également nous écrire à{" "}
             <a
-              href="mailto:nassuf@pajkom.com"
+              href="mailto:bonjour@pajkom.com"
               className="font-medium text-[#111111] underline"
             >
-              nassuf@pajkom.com
+              bonjour@pajkom.com
             </a>{" "}
             pour toute notification légale.
           </p>

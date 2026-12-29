@@ -63,10 +63,10 @@ export default function MentionsLegalesPage() {
             <li>
               <strong className="text-[#111111]">Contact :</strong>{" "}
               <a
-                href="mailto:nassuf@pajkom.com"
+                href="mailto:bonjour@pajkom.com"
                 className="font-medium text-[#111111] underline"
               >
-                nassuf@pajkom.com
+                bonjour@pajkom.com
               </a>
             </li>
           </ul>
@@ -104,10 +104,10 @@ export default function MentionsLegalesPage() {
             frauduleux peut être signalé en un clic sur chaque fiche ou par
             e-mail à{" "}
             <a
-              href="mailto:nassuf@pajkom.com"
+              href="mailto:bonjour@pajkom.com"
               className="font-medium text-[#111111] underline"
             >
-              nassuf@pajkom.com
+              bonjour@pajkom.com
             </a>
             .
           </p>

@@ -7,9 +7,10 @@ import type { CategoryRow, LocationRow } from "@/types/database";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Publier",
+  title: "Publier une fiche gratuite",
   description:
     "Publiez gratuitement votre activité ou petite annonce sur Pajkom en 3 étapes simples.",
+  alternates: { canonical: "/publier" },
 };
 
 export default async function PublishPage() {

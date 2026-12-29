@@ -108,7 +108,7 @@ export const FAQ_SECTIONS: readonly FaqSection[] = [
           "Pour trouver rapidement un professionnel aux Comores, utilisez la barre de recherche Pajkom ou les filtres de la page Explorer par île, ville, catégorie métier et statut « Pros vérifiés ».",
         answer:
           "L'annuaire classe les résultats selon les besoins essentiels du quotidien comorien : Artisans, Santé & Bien-être, Transport, Commerces, Resto, Immobilier, Emploi, Entraide, Mariage et Construction. En un clic, vous comparez les professionnels disponibles près de chez vous à Ngazidja, Ndzuwani ou Mwali.",
-        cta: { label: "Explorer les professionnels aux Comores", href: "/explorer" },
+        cta: { label: "Explorer les professionnels aux Comores", href: "/pros" },
       },
       {
         id: "contact-whatsapp-appel",

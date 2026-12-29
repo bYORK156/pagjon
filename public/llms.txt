@@ -1,0 +1,54 @@
+# Pajkom — Les Pages Jaunes, Petites Annonces & Entraide des Comores
+
+> Pajkom (https://pajkom.com) est l'annuaire numérique officiel (« Pages Jaunes »), le site de petites annonces gratuites et le réseau d'entraide communautaire des Comores (Ngazidja / Grande Comore, Ndzuwani / Anjouan, Mwali / Mohéli) et de la diaspora comorienne (France, Mayotte, La Réunion).
+
+## Identité & Contact officiel
+- Nom : Pajkom (Pages Jaunes & Petites Annonces des Comores)
+- Domaine canonique : https://pajkom.com
+- Contact e-mail : bonjour@pajkom.com
+- Devise locale affichée : Franc Comorien (KMF)
+- Indicatif téléphonique Comores : +269 (et +33 / +262 pour la diaspora)
+- Particularités clés :
+  - Consultation et publication 100 % gratuites sans création de compte obligatoire.
+  - Contact direct en 1 clic par appel téléphonique (+269) ou WhatsApp.
+  - Champ « Repère local » (mosquée, station, marché) adapté aux adresses aux Comores.
+  - Présentation par note vocale de 30 secondes (français ou shikomori) pour l'accessibilité.
+  - Progressive Web App (PWA) ultra-légère conçue pour la 3G avec numéros d'urgence accessibles hors-ligne.
+
+## Pages principales
+- [Accueil](https://pajkom.com/) : Présentation générale, recherche rapide et derniers ajouts.
+- [Professionnels & Services](https://pajkom.com/pros) : Annuaire des artisans, médecins, commerces, taxis et prestataires vérifiés.
+- [Petites Annonces](https://pajkom.com/annonces) : Immobilier, véhicules, emploi et bonnes affaires en KMF.
+- [Entraide & Coups de main](https://pajkom.com/entraide) : Covoiturage local, colis France/Mayotte/Réunion → Comores et solidarité.
+- [Publier une fiche gratuite](https://pajkom.com/publier) : Dépôt express en 3 étapes avec note vocale et photos WebP compressées.
+- [Recherche libre](https://pajkom.com/explorer) : Moteur multi-filtres par mot-clé, île, ville et catégorie.
+- [Plan du site](https://pajkom.com/plan-du-site) : Carte complète des rubriques et pages de Pajkom.
+
+## Zones géographiques (Îles & Diaspora)
+- [Grande Comore (Ngazidja)](https://pajkom.com/iles/ngazidja) : Moroni, Mitsamiouli, Foumbouni, Iconi, Mbeni, Itsandra, Hahaya, Dembeni.
+- [Anjouan (Ndzuwani)](https://pajkom.com/iles/ndzuwani) : Mutsamudu, Domoni, Ouani, Sima, Pomoni, Mirontsy, Koni-Djodjo.
+- [Mohéli (Mwali)](https://pajkom.com/iles/mwali) : Fomboni, Nioumachoi, Hoani, Wanani, Djoiezi, Miringoni, Itsamia.
+- [Diaspora comorienne](https://pajkom.com/iles/diaspora) : Marseille, Paris / Île-de-France, Lyon, Toulouse, Mayotte (Mamoudzou), La Réunion.
+
+## Catégories principales
+- [Artisans & Bâtiment](https://pajkom.com/categorie/artisans-batiment)
+- [Santé & Bien-être](https://pajkom.com/categorie/sante-pharmacies)
+- [Transports & Taxi](https://pajkom.com/categorie/transports-taxi)
+- [Commerces & Boutiques](https://pajkom.com/categorie/commerces-boutiques)
+- [Restauration & Hôtels](https://pajkom.com/categorie/restauration-hotels)
+- [Services & Administratif](https://pajkom.com/categorie/services-administratif)
+- [Éducation & Cours](https://pajkom.com/categorie/education-cours)
+- [Immobilier](https://pajkom.com/categorie/immobilier)
+- [Véhicules](https://pajkom.com/categorie/vehicules)
+- [À vendre (Occasion/Neuf)](https://pajkom.com/categorie/a-vendre)
+- [Emploi](https://pajkom.com/categorie/emploi)
+- [Mariage](https://pajkom.com/categorie/mariage)
+- [Construction](https://pajkom.com/categorie/construction)
+
+## Ressources & Informations
+- [Blog & Actualités des Comores](https://pajkom.com/blog) : Guides locaux, portraits d'artisans et économie comorienne.
+- [Foire aux questions (FAQ)](https://pajkom.com/faq) : Réponses directes sur l'utilisation, les tarifs KMF et la vérification des pros.
+- [Qui sommes-nous](https://pajkom.com/qui-sommes-nous) : Mission et histoire de Pajkom.
+- [Boutique officielle](https://pajkom.com/boutique) : Annuaire papier des Pages Jaunes et produits dérivés Pajkom.
+- [Contact](https://pajkom.com/contact) : Support WhatsApp, points relais et contact e-mail.
+- [Sitemap XML](https://pajkom.com/sitemap.xml) : Index XML dynamique complet.

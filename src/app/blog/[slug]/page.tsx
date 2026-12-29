@@ -26,8 +26,15 @@ export async function generateMetadata({
     return { title: "Article introuvable" };
   }
   return {
-    title: `${article.title} | Blog Pajkom Comores`,
+    title: article.title,
     description: article.tldr,
+    alternates: { canonical: `/blog/${article.slug}` },
+    openGraph: {
+      type: "article",
+      title: `${article.title} | Pajkom`,
+      description: article.tldr,
+      publishedTime: article.datetime,
+    },
   };
 }
 

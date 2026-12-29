@@ -67,7 +67,7 @@ export function AdminLoginForm() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@pajkom.km"
+              placeholder="bonjour@pajkom.com"
               className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base text-[#111111] placeholder:text-muted-gray focus:border-deep-charcoal focus:bg-white"
             />
           </div>

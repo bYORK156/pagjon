@@ -20,10 +20,10 @@ const NAV_ITEMS: ReadonlyArray<{
   label: string;
   href: string;
 }> = [
-  { key: "explorer", label: "Explorer", href: "/" },
-  { key: "pro", label: "Pros", href: "/explorer" },
-  { key: "annonce", label: "Annonces", href: "/explorer?type=annonce" },
-  { key: "entraide", label: "Entraide", href: "/explorer?type=entraide" },
+  { key: "explorer", label: "Accueil", href: "/" },
+  { key: "pro", label: "Pros", href: "/pros" },
+  { key: "annonce", label: "Annonces", href: "/annonces" },
+  { key: "entraide", label: "Entraide", href: "/entraide" },
   { key: "blog", label: "Blog", href: "/blog" },
 ];
 

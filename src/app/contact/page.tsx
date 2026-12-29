@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Contact Pajkom — Pages Jaunes des Comores",
   description:
     "Contactez l'équipe Pajkom aux Comores : support fiches pros, vocal WhatsApp (+269 773 00 00), partenariats librairies et poste, commandes boutique et réseaux sociaux.",
+  alternates: { canonical: "/contact" },
 };
 
 const RELAYS = [
@@ -76,7 +77,7 @@ export default function ContactPage() {
       {
         "@type": "Organization",
         name: "Pajkom — Pages Jaunes des Comores",
-        email: "contact@pajkom.km",
+        email: "bonjour@pajkom.com",
         telephone: "+269 773 00 00",
         contactPoint: [
           {
@@ -166,7 +167,7 @@ export default function ContactPage() {
             </a>
 
             <a
-              href="mailto:contact@pajkom.km"
+              href="mailto:bonjour@pajkom.com"
               className="flex items-center justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors hover:bg-sun-gold-soft md:p-5"
             >
               <div className="flex items-center gap-3">
@@ -178,7 +179,7 @@ export default function ContactPage() {
                     Email officiel
                   </span>
                   <span className="text-sm text-surface-variant-text">
-                    contact@pajkom.km
+                    bonjour@pajkom.com
                   </span>
                 </div>
               </div>

@@ -58,9 +58,13 @@ export async function generateMetadata({
   return {
     title: `${listing.title} — ${listing.location.city}`,
     description: summary,
+    alternates: {
+      canonical: `/fiche/${listing.slug}`,
+    },
     openGraph: {
       type: "article",
       siteName: SITE_NAME,
+      url: `${getSiteUrl()}/fiche/${listing.slug}`,
       title: `${listing.title} · ${listing.location.city} | ${SITE_NAME}`,
       description: summary,
       images: firstImage ? [{ url: firstImage }] : undefined,
@@ -103,7 +107,7 @@ export default async function ListingDetailPage({
 
   const claimMessage = `Bonjour Pajkom, je suis le gérant de « ${listing.title} » (fiche : ${listing.slug}) et je souhaite revendiquer cette fiche.`;
   const claimWhatsAppUrl = `https://wa.me/33629701527?text=${encodeURIComponent(claimMessage)}`;
-  const claimMailtoUrl = `mailto:nassuf@pajkom.com?subject=${encodeURIComponent(`Revendication fiche Pajkom : ${listing.title}`)}&body=${encodeURIComponent(claimMessage)}`;
+  const claimMailtoUrl = `mailto:bonjour@pajkom.com?subject=${encodeURIComponent(`Revendication fiche Pajkom : ${listing.title}`)}&body=${encodeURIComponent(claimMessage)}`;
 
   const typeLabel =
     listing.listing_type === "pro"
@@ -112,19 +116,110 @@ export default async function ListingDetailPage({
         ? "Entraide"
         : "Petite annonce";
 
+  const backHref =
+    listing.listing_type === "annonce"
+      ? "/annonces"
+      : listing.listing_type === "entraide"
+        ? "/entraide"
+        : "/pros";
+
+  const backLabel =
+    listing.listing_type === "annonce"
+      ? "Annonces"
+      : listing.listing_type === "entraide"
+        ? "Entraide"
+        : "Pros";
+
+  const siteUrl = getSiteUrl();
+  const listingSchema =
+    listing.listing_type === "pro"
+      ? {
+          "@type": "LocalBusiness",
+          "@id": `${canonicalUrl}#business`,
+          name: listing.title,
+          description:
+            listing.description ||
+            `${listing.category.name_fr} à ${listing.location.city} (${islandShort})`,
+          url: canonicalUrl,
+          image: firstImage ? [firstImage] : undefined,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: listing.location.city,
+            addressRegion: islandShort,
+            streetAddress: listing.landmark || undefined,
+            addressCountry:
+              listing.location.island === "diaspora" ? undefined : "KM",
+          },
+          areaServed: `${listing.location.city}, ${islandShort}`,
+        }
+      : {
+          "@type": "Offer",
+          "@id": `${canonicalUrl}#offer`,
+          name: listing.title,
+          description:
+            listing.description ||
+            `${listing.category.name_fr} à ${listing.location.city} (${islandShort})`,
+          url: canonicalUrl,
+          price: listing.price_kmf ?? undefined,
+          priceCurrency: listing.price_kmf !== null ? "KMF" : undefined,
+          availability: "https://schema.org/InStock",
+          areaServed: `${listing.location.city}, ${islandShort}`,
+        };
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      listingSchema,
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Accueil",
+            item: `${siteUrl}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: backLabel,
+            item: `${siteUrl}${backHref}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: listing.category.name_fr,
+            item: `${siteUrl}/categorie/${listing.category.slug}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: listing.title,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <ListingContactProvider listingId={listing.id}>
       <div className="flex min-h-screen flex-col bg-surface-canvas pb-20 lg:pb-0">
-        <SiteHeader activeTab="pro" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+
+        <SiteHeader activeTab={listing.listing_type} />
 
         {/* Contextual Sub-Bar (Retour + Partager) */}
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
           <Link
-            href="/explorer"
+            href={backHref}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft md:px-5"
           >
             <MaterialIcon name="arrow_back" className="text-[20px]" />
-            <span className="hidden sm:inline">Retour aux résultats</span>
+            <span className="hidden sm:inline">Retour ({backLabel})</span>
             <span className="sm:hidden">Retour</span>
           </Link>
 
@@ -333,7 +428,7 @@ export default async function ListingDetailPage({
                     className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-canvas px-4 text-sm font-medium text-[#111111] transition-colors hover:bg-sun-gold-soft"
                   >
                     <MaterialIcon name="mail" className="text-[18px]" />
-                    <span>Ou par e-mail (nassuf@pajkom.com)</span>
+                    <span>Ou par e-mail (bonjour@pajkom.com)</span>
                   </a>
                 </div>
               </section>

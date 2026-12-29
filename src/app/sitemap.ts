@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { MetadataRoute } from "next";
 import { BLOG_ARTICLES } from "@/lib/blog-data";
-import { getSiteUrl } from "@/lib/constants";
+import { getSiteUrl, ISLANDS } from "@/lib/constants";
 import type { Database } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +18,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
     },
     {
-      url: `${siteUrl}/explorer`,
+      url: `${siteUrl}/pros`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.95,
+    },
+    {
+      url: `${siteUrl}/annonces`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.95,
+    },
+    {
+      url: `${siteUrl}/entraide`,
       lastModified: now,
       changeFrequency: "hourly",
       priority: 0.9,
+    },
+    ...ISLANDS.map((island) => ({
+      url: `${siteUrl}/iles/${island.code}`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.9,
+    })),
+    {
+      url: `${siteUrl}/explorer`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.85,
     },
     {
       url: `${siteUrl}/publier`,
@@ -66,6 +90,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${siteUrl}/plan-du-site`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
+    {
       url: `${siteUrl}/mentions-legales`,
       lastModified: now,
       changeFrequency: "yearly",
@@ -97,13 +127,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: listings } = await supabase
-      .from("public_listings")
-      .select("slug, updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(1000);
+    const [categoriesRes, listingsRes] = await Promise.all([
+      supabase
+        .from("categories")
+        .select("slug")
+        .order("display_order", { ascending: true }),
+      supabase
+        .from("public_listings")
+        .select("slug, updated_at")
+        .order("updated_at", { ascending: false })
+        .limit(1000),
+    ]);
 
-    const listingEntries: MetadataRoute.Sitemap = (listings ?? []).map(
+    const categoryEntries: MetadataRoute.Sitemap = (
+      categoriesRes.data ?? []
+    ).map((cat) => ({
+      url: `${siteUrl}/categorie/${cat.slug}`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.85,
+    }));
+
+    const listingEntries: MetadataRoute.Sitemap = (listingsRes.data ?? []).map(
       (item) => ({
         url: `${siteUrl}/fiche/${item.slug}`,
         lastModified: new Date(item.updated_at),
@@ -112,7 +157,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     );
 
-    return [...staticEntries, ...listingEntries];
+    return [...staticEntries, ...categoryEntries, ...listingEntries];
   } catch {
     return staticEntries;
   }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
 import { CollapsibleCategories } from "@/components/home/CollapsibleCategories";
@@ -9,37 +10,43 @@ import {
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { ISLANDS } from "@/lib/constants";
+import { getSiteUrl, ISLANDS, SITE_DESCRIPTION, SITE_NAME } from "@/lib/constants";
 import { getActiveBanner } from "@/lib/queries/banners";
 import { getHomeData } from "@/lib/queries/listings";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
+
 const FEATURED_ANNOUNCEMENTS = [
   {
     island: "Ngazidja",
     title: "Villa F4 à louer · Moroni",
     meta: "180 000 KMF / mois",
-    href: "/explorer?island=ngazidja&type=annonce",
+    href: "/annonces?island=ngazidja",
   },
   {
     island: "Ndzuwani",
     title: "Toyota Hilux 4x4 · Mutsamudu",
     meta: "6 500 000 KMF",
-    href: "/explorer?island=ndzuwani&type=annonce",
+    href: "/annonces?island=ndzuwani",
   },
   {
     island: "Mwali",
     title: "Terrain 450 m² · Fomboni",
     meta: "Titre foncier vérifié",
-    href: "/explorer?island=mwali&type=annonce",
+    href: "/annonces?island=mwali",
   },
   {
     island: "Diaspora",
     title: "Colis Marseille → Moroni",
     meta: "Départ vendredi · 4 €/kg",
-    href: "/explorer?island=diaspora&type=entraide",
+    href: "/entraide?island=diaspora",
   },
 ] as const;
 
@@ -81,7 +88,7 @@ const SHOWCASE_RECENT_LISTINGS = [
     subtitle: "En face de la mosquée de Volo-Volo",
     matchQuery: "moussa",
     actionType: "whatsapp" as const,
-    fallbackHref: "/explorer?q=plombier&island=ngazidja",
+    fallbackHref: "/iles/ngazidja?q=plombier",
   },
   {
     index: 2,
@@ -89,7 +96,7 @@ const SHOWCASE_RECENT_LISTINGS = [
     subtitle: "Près de la station Total",
     matchQuery: "salim",
     actionType: "phone" as const,
-    fallbackHref: "/explorer?q=garage&island=ndzuwani",
+    fallbackHref: "/iles/ndzuwani?q=garage",
   },
   {
     index: 3,
@@ -97,7 +104,7 @@ const SHOWCASE_RECENT_LISTINGS = [
     subtitle: "À côté du lycée",
     matchQuery: "amina",
     actionType: "phone" as const,
-    fallbackHref: "/explorer?category=sante-pharmacies&island=mwali",
+    fallbackHref: "/categorie/sante-pharmacies?island=mwali",
   },
 ] as const;
 
@@ -105,17 +112,17 @@ const ACTIVITY_ITEMS = [
   {
     icon: "verified",
     text: "Nouveau plombier vérifié à Moroni (Volo-Volo)",
-    href: "/explorer?verified=1&island=ngazidja",
+    href: "/iles/ngazidja?verified=1",
   },
   {
     icon: "directions_car",
     text: "Trajet Moroni → Mitsamiouli dispo à 14h (2 places)",
-    href: "/explorer?type=entraide&island=ngazidja",
+    href: "/entraide?island=ngazidja",
   },
   {
     icon: "inventory_2",
     text: "Colis Marseille → Moroni départ vendredi",
-    href: "/explorer?type=entraide&island=diaspora",
+    href: "/entraide?island=diaspora",
   },
 ] as const;
 
@@ -176,8 +183,62 @@ export default async function HomePage() {
   const hasSupportWhatsApp =
     Boolean(rawSupportPhone) && !rawSupportPhone.includes("X");
 
+  const siteUrl = getSiteUrl();
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: SITE_NAME,
+        alternateName: ["Pages Jaunes des Comores", "Pajkom Comores"],
+        url: siteUrl,
+        logo: `${siteUrl}/icons/icon-512x512.png`,
+        email: "bonjour@pajkom.com",
+        description: SITE_DESCRIPTION,
+        areaServed: [
+          "Comores",
+          "Grande Comore (Ngazidja)",
+          "Anjouan (Ndzuwani)",
+          "Mohéli (Mwali)",
+          "Mayotte",
+          "France",
+          "La Réunion",
+        ],
+        sameAs: [
+          "https://facebook.com/pajkom.km",
+          "https://instagram.com/pajkom.km",
+          "https://tiktok.com/@pajkom.km",
+          "https://youtube.com/@pajkomkm",
+          "https://linkedin.com/company/pajkom",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: `${SITE_NAME} — Pages Jaunes & Petites Annonces des Comores`,
+        description: SITE_DESCRIPTION,
+        inLanguage: "fr-KM",
+        publisher: { "@id": `${siteUrl}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${siteUrl}/explorer?q={search_term_string}`,
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
   return (
     <div className="hero-wash flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       <SiteHeader activeTab="explorer" />
 
       <main
@@ -351,7 +412,7 @@ export default async function HomePage() {
               {ISLAND_SEGMENTS.map((segment) => (
                 <Link
                   key={segment.code}
-                  href={`/explorer?island=${segment.code}`}
+                  href={`/iles/${segment.code}`}
                   className={cn(
                     "inline-flex min-h-12 items-center justify-center rounded-full px-3 py-1.5 text-center text-xs font-semibold tabular-nums transition-opacity duration-150 hover:opacity-90 md:text-sm",
                     segment.washClass,
