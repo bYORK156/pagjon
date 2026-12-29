@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SponsoredBanner } from "@/components/ads/SponsoredBanner";
+import { AuthRecoveryRedirect } from "@/components/auth/AuthRecoveryRedirect";
 import { CollapsibleCategories } from "@/components/home/CollapsibleCategories";
 import { PartnersLogoCloud } from "@/components/home/PartnersLogoCloud";
 import {
@@ -239,6 +240,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
       />
+      <AuthRecoveryRedirect />
       <SiteHeader activeTab="explorer" />
 
       <main

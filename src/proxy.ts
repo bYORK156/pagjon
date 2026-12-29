@@ -26,6 +26,20 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
   if (pathname === "/") {
+    if (
+      searchParams.has("code") ||
+      (searchParams.has("token_hash") && searchParams.has("type"))
+    ) {
+      const callbackUrl = new URL("/auth/callback", request.url);
+      searchParams.forEach((value, key) => {
+        callbackUrl.searchParams.set(key, value);
+      });
+      if (!callbackUrl.searchParams.has("next")) {
+        callbackUrl.searchParams.set("next", "/admin/reset-password");
+      }
+      return NextResponse.redirect(callbackUrl);
+    }
+
     if (wantsMarkdown(request.headers.get("accept"))) {
       const markdown = buildHomeMarkdown(getSiteUrl());
       return new NextResponse(markdown, {

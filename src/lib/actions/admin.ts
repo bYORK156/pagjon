@@ -10,6 +10,7 @@ import {
 } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/constants";
 import { notifyIndexNow } from "@/lib/indexnow";
 import { buildDirectoryUrl } from "@/lib/urls";
 import {
@@ -29,6 +30,11 @@ const loginSchema = z.object({
   email: z.string().trim().pipe(z.email("Adresse e-mail invalide")),
   password: z.string().min(6, "Mot de passe trop court").max(128),
 });
+
+const resetEmailSchema = z
+  .string()
+  .trim()
+  .pipe(z.email("Adresse e-mail invalide"));
 
 const uuidSchema = z.uuid("Identifiant invalide");
 const listingStatusSchema = z.enum([
@@ -131,6 +137,54 @@ export async function adminSignOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   revalidatePath("/admin");
+}
+
+export async function adminRequestPasswordResetAction(
+  formData: FormData,
+): Promise<AdminActionResult> {
+  const ip = await getClientIp();
+  const rate = checkRateLimit("admin-reset", ip, 3, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Trop de demandes. Réessayez dans quelques minutes.",
+    };
+  }
+
+  const parsed = resetEmailSchema.safeParse(formData.get("email"));
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Adresse e-mail invalide.",
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+    const redirectTo = `${getSiteUrl()}/auth/callback?next=/admin/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo,
+    });
+
+    if (error) {
+      return {
+        success: false,
+        message:
+          "Impossible d'envoyer l'e-mail de réinitialisation pour le moment.",
+      };
+    }
+
+    return {
+      success: true,
+      message:
+        "Si un compte existe pour cette adresse, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception (et vos spams).",
+    };
+  } catch {
+    return {
+      success: false,
+      message: "Erreur réseau lors de la demande. Merci de réessayer.",
+    };
+  }
 }
 
 export async function toggleVerifyListingAction(
