@@ -25,6 +25,12 @@ export type ReportStatus = "open" | "resolved" | "dismissed";
 
 export type BannerPlacement = "home_top" | "category_top";
 
+export type AdminDocType = "document" | "spreadsheet" | "contract" | "report";
+export type AdminDocStatus = "draft" | "review" | "signed" | "archived";
+export type AdminNoteCategory = "decision" | "task" | "note" | "alert";
+export type AdminNotePriority = "high" | "normal" | "low";
+export type AdminNoteStatus = "open" | "in_progress" | "done";
+
 export type CategoryRow = {
   id: number;
   slug: string;
@@ -116,6 +122,36 @@ export type AdBannerRow = {
   ends_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type AdminDocumentRow = {
+  id: string;
+  title: string;
+  doc_type: AdminDocType;
+  status: AdminDocStatus;
+  content: string;
+  sheet_data: Json | null;
+  amount_kmf: number | null;
+  currency: PriceCurrency;
+  signature_data_url: string | null;
+  signed_by: string | null;
+  signed_at: string | null;
+  shared_with: string | null;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminNoteRow = {
+  id: string;
+  document_id: string | null;
+  author_email: string;
+  category: AdminNoteCategory;
+  priority: AdminNotePriority;
+  status: AdminNoteStatus;
+  content: string;
+  created_at: string;
 };
 
 export interface Database {
@@ -230,6 +266,52 @@ export interface Database {
             columns: ["category_id"];
             isOneToOne: false;
             referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      admin_documents: {
+        Row: AdminDocumentRow;
+        Insert: {
+          id?: string;
+          title: string;
+          doc_type?: AdminDocType;
+          status?: AdminDocStatus;
+          content?: string;
+          sheet_data?: Json | null;
+          amount_kmf?: number | null;
+          currency?: PriceCurrency;
+          signature_data_url?: string | null;
+          signed_by?: string | null;
+          signed_at?: string | null;
+          shared_with?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<AdminDocumentRow, "id" | "created_at">>;
+        Relationships: [];
+      };
+      admin_notes: {
+        Row: AdminNoteRow;
+        Insert: {
+          id?: string;
+          document_id?: string | null;
+          author_email: string;
+          category?: AdminNoteCategory;
+          priority?: AdminNotePriority;
+          status?: AdminNoteStatus;
+          content: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<AdminNoteRow, "id" | "created_at">>;
+        Relationships: [
+          {
+            foreignKeyName: "admin_notes_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_documents";
             referencedColumns: ["id"];
           },
         ];

@@ -717,3 +717,135 @@ export async function quickSeedListingAction(
     return { success: false, message: "Erreur serveur." };
   }
 }
+
+const adminEditListingSchema = z.object({
+  id: z.uuid("Identifiant invalide"),
+  title: z.string().trim().min(3, "Titre trop court (min 3 caractères)").max(100),
+  description: z.string().trim().max(1000).nullable().optional(),
+  landmark: z.string().trim().max(160).nullable().optional(),
+  contact_name: z.string().trim().max(80).nullable().optional(),
+  phone_number: phoneSchema,
+  price_currency: z.enum(["KMF", "EUR"]).default("KMF"),
+  price_raw: z.string().trim().optional().or(z.literal("")),
+  accepts_eur: z.boolean().default(false),
+});
+
+export async function adminUpdateListingDetailsAction(input: {
+  id: string;
+  title: string;
+  description?: string | null;
+  landmark?: string | null;
+  contact_name?: string | null;
+  phone_number: string;
+  price_currency: "KMF" | "EUR";
+  price_raw?: string;
+  accepts_eur: boolean;
+}): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const parsed = adminEditListingSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Données invalides.",
+    };
+  }
+
+  const parsedAmount = parsePriceInput(
+    parsed.data.price_raw ?? "",
+    parsed.data.price_currency,
+  );
+  const priceEur =
+    parsed.data.price_currency === "EUR" ? parsedAmount : null;
+  const priceKmf =
+    parsed.data.price_currency === "EUR"
+      ? parsedAmount !== null
+        ? convertEurToKmf(parsedAmount)
+        : null
+      : parsedAmount;
+  const acceptsEur =
+    parsed.data.price_currency === "EUR" ? true : parsed.data.accepts_eur;
+
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("listings")
+      .update({
+        title: parsed.data.title,
+        description: parsed.data.description || null,
+        landmark: parsed.data.landmark || null,
+        contact_name: parsed.data.contact_name || null,
+        phone_number: parsed.data.phone_number,
+        price_kmf: priceKmf,
+        price_eur: priceEur,
+        price_currency: parsed.data.price_currency,
+        accepts_eur: acceptsEur,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", parsed.data.id)
+      .select("slug")
+      .maybeSingle();
+
+    if (error || !data) {
+      return { success: false, message: "Impossible de modifier la fiche." };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath(`/fiche/${data.slug}`);
+
+    return { success: true, message: "Fiche mise à jour avec succès ✓" };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}
+
+export async function adminBulkUpdateListingsStatusAction(
+  ids: string[],
+  status: ListingStatus,
+): Promise<AdminActionResult> {
+  if (!(await requireAdmin())) {
+    return { success: false, message: "Accès non autorisé." };
+  }
+
+  const idsCheck = z.array(uuidSchema).min(1).max(100).safeParse(ids);
+  const statusCheck = listingStatusSchema.safeParse(status);
+  if (!idsCheck.success || !statusCheck.success) {
+    return { success: false, message: "Sélection invalide." };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { error } = await admin
+      .from("listings")
+      .update({
+        status: statusCheck.data,
+        updated_at: new Date().toISOString(),
+      })
+      .in("id", idsCheck.data);
+
+    if (error) {
+      return {
+        success: false,
+        message: "Impossible d'appliquer l'action groupée.",
+      };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/explorer");
+    revalidatePath("/pros");
+    revalidatePath("/annonces");
+    revalidatePath("/entraide");
+
+    return {
+      success: true,
+      message: `${idsCheck.data.length} fiche(s) passée(s) en statut « ${statusCheck.data} ».`,
+    };
+  } catch {
+    return { success: false, message: "Erreur serveur." };
+  }
+}

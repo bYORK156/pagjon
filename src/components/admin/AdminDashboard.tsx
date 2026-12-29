@@ -3,10 +3,22 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { AdminCalculator } from "@/components/admin/AdminCalculator";
+import { AdminCollaborationPanel } from "@/components/admin/AdminCollaborationPanel";
+import { AdminDocumentsOffice } from "@/components/admin/AdminDocumentsOffice";
+import { AdminReportingView } from "@/components/admin/AdminReportingView";
+import { AdminSpreadsheet } from "@/components/admin/AdminSpreadsheet";
+import { ListingInspectorModal } from "@/components/admin/ListingInspectorModal";
+import { LiveWorldClocks } from "@/components/admin/LiveWorldClocks";
+import type {
+  AdminListingItem,
+  AdminReportItem,
+  AdminTab,
+} from "@/components/admin/types";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import {
+  adminBulkUpdateListingsStatusAction,
   adminSignOutAction,
   approveListingAction,
   deleteListingByAdminAction,
@@ -32,6 +44,8 @@ import {
 } from "@/lib/utils";
 import type {
   AdBannerRow,
+  AdminDocumentRow,
+  AdminNoteRow,
   BannerPlacement,
   CategoryRow,
   IslandCode,
@@ -41,49 +55,18 @@ import type {
   ReportReason,
 } from "@/types/database";
 
-export interface AdminListingItem {
-  id: string;
-  slug: string;
-  title: string;
-  listing_type: ListingType;
-  phone_number: string;
-  island: IslandCode;
-  islandShort: string;
-  city: string;
-  categoryName: string;
-  status: ListingStatus;
-  is_verified: boolean;
-  is_featured: boolean;
-  featured_until: string | null;
-  is_claimed: boolean;
-  expires_at: string | null;
-  views_count: number;
-  contact_clicks_count: number;
-  created_at: string;
-}
-
-export interface AdminReportItem {
-  id: string;
-  listing_id: string;
-  listingSlug: string;
-  listingTitle: string;
-  listingPhone: string;
-  islandShort: string;
-  reason: ReportReason;
-  details: string | null;
-  created_at: string;
-}
+export type { AdminListingItem, AdminReportItem };
 
 interface AdminDashboardProps {
   listings: AdminListingItem[];
   reports: AdminReportItem[];
   banners: AdBannerRow[];
+  documents: AdminDocumentRow[];
+  notes: AdminNoteRow[];
   categories: CategoryRow[];
   locations: LocationRow[];
   adminEmail: string;
 }
-
-type AdminTab = "pending" | "reports" | "listings" | "banners" | "seed";
 
 const REASON_LABELS: Record<ReportReason, string> = {
   faux_numero: "Faux numéro",
@@ -97,26 +80,54 @@ export function AdminDashboard({
   listings,
   reports,
   banners,
+  documents,
+  notes,
   categories,
   locations,
   adminEmail,
 }: AdminDashboardProps) {
   const router = useRouter();
-  const pendingListings = listings.filter((l) => l.status === "pending");
-  const [tab, setTab] = useState<AdminTab>(
-    pendingListings.length > 0
-      ? "pending"
-      : reports.length > 0
-        ? "reports"
-        : "listings",
+  const pendingListings = useMemo(
+    () => listings.filter((l) => l.status === "pending"),
+    [listings],
   );
+  const openTasksCount = useMemo(
+    () => notes.filter((n) => n.status !== "done").length,
+    [notes],
+  );
+
+  const [tab, setTab] = useState<AdminTab>("overview");
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [inspectedListingId, setInspectedListingId] = useState<string | null>(
+    null,
+  );
+
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Quick Seed state (preserves island/city/category for rapid batch entry)
+  // Directory filters + search + bulk selection
+  const [listQuery, setListQuery] = useState("");
+  const [listStatusFilter, setListStatusFilter] = useState<
+    ListingStatus | "all"
+  >("all");
+  const [listTypeFilter, setListTypeFilter] = useState<ListingType | "all">(
+    "all",
+  );
+  const [listIslandFilter, setListIslandFilter] = useState<IslandCode | "all">(
+    "all",
+  );
+  const [listPlanFilter, setListPlanFilter] = useState<
+    "all" | "paid" | "free" | "unclaimed"
+  >("all");
+  const [listSort, setListSort] = useState<"recent" | "views" | "clicks">(
+    "recent",
+  );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Quick Seed state
   const [seedType, setSeedType] = useState<ListingType>("pro");
   const [seedIsland, setSeedIsland] = useState<IslandCode>("ngazidja");
   const islandLocations = useMemo(
@@ -154,14 +165,68 @@ export function AdminDashboard({
   const [bannerActive, setBannerActive] = useState(true);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
 
-  const totalVerified = listings.filter((l) => l.is_verified).length;
-  const totalContactClicks = listings.reduce(
-    (sum, l) => sum + l.contact_clicks_count,
-    0,
+  const inspectedListing = useMemo(
+    () => listings.find((l) => l.id === inspectedListingId) ?? null,
+    [listings, inspectedListingId],
   );
-  const pendingCount = pendingListings.length;
 
-  function runAction(fn: () => Promise<{ success: boolean; message: string }>) {
+  const inspectedReports = useMemo(
+    () =>
+      inspectedListing
+        ? reports.filter((r) => r.listing_id === inspectedListing.id)
+        : [],
+    [reports, inspectedListing],
+  );
+
+  const filteredListings = useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    const filtered = listings.filter((item) => {
+      if (listStatusFilter !== "all" && item.status !== listStatusFilter)
+        return false;
+      if (listTypeFilter !== "all" && item.listing_type !== listTypeFilter)
+        return false;
+      if (listIslandFilter !== "all" && item.island !== listIslandFilter)
+        return false;
+      if (listPlanFilter === "paid" && !isActivelyFeatured(item)) return false;
+      if (listPlanFilter === "free" && isActivelyFeatured(item)) return false;
+      if (listPlanFilter === "unclaimed" && item.is_claimed) return false;
+      if (
+        q &&
+        !`${item.title} ${item.description ?? ""} ${item.city} ${item.categoryName} ${item.phone_number}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return filtered.sort((a, b) => {
+      if (listSort === "views") return b.views_count - a.views_count;
+      if (listSort === "clicks")
+        return b.contact_clicks_count - a.contact_clicks_count;
+      return (
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    });
+  }, [
+    listings,
+    listQuery,
+    listStatusFilter,
+    listTypeFilter,
+    listIslandFilter,
+    listPlanFilter,
+    listSort,
+  ]);
+
+  function notify(type: "success" | "error", text: string) {
+    setFeedback({ type, text });
+  }
+
+  function runAction(
+    fn: () => Promise<{ success: boolean; message: string }>,
+    closeInspectorAfter = false,
+  ) {
     setFeedback(null);
     startTransition(async () => {
       const result = await fn();
@@ -169,7 +234,40 @@ export function AdminDashboard({
         type: result.success ? "success" : "error",
         text: result.message,
       });
-      if (result.success) router.refresh();
+      if (result.success) {
+        if (closeInspectorAfter) setInspectedListingId(null);
+        router.refresh();
+      }
+    });
+  }
+
+  function toggleRowSelection(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAllFiltered() {
+    if (
+      filteredListings.length > 0 &&
+      filteredListings.every((l) => selectedIds.has(l.id))
+    ) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredListings.map((l) => l.id)));
+    }
+  }
+
+  function handleBulkStatus(nextStatus: ListingStatus) {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    runAction(async () => {
+      const res = await adminBulkUpdateListingsStatusAction(ids, nextStatus);
+      if (res.success) setSelectedIds(new Set());
+      return res;
     });
   }
 
@@ -256,246 +354,355 @@ export function AdminDashboard({
     });
   }
 
+  const navGroups: Array<{
+    group: string;
+    items: Array<{
+      key: AdminTab;
+      label: string;
+      icon: string;
+      badge?: number;
+      alertBadge?: boolean;
+    }>;
+  }> = [
+    {
+      group: "Business & Annuaire",
+      items: [
+        { key: "overview", label: "Reporting & KPIs", icon: "analytics" },
+        {
+          key: "pending",
+          label: "À valider",
+          icon: "pending_actions",
+          badge: pendingListings.length,
+          alertBadge: pendingListings.length > 0,
+        },
+        {
+          key: "reports",
+          label: "Signalements",
+          icon: "flag",
+          badge: reports.length,
+          alertBadge: reports.length > 0,
+        },
+        {
+          key: "listings",
+          label: "Fiches & Annonces",
+          icon: "list_alt",
+          badge: listings.length,
+        },
+        {
+          key: "banners",
+          label: "Régie Publicités",
+          icon: "campaign",
+          badge: banners.length,
+        },
+        { key: "seed", label: "Saisie rapide", icon: "add_business" },
+      ],
+    },
+    {
+      group: "Pajkom Office",
+      items: [
+        {
+          key: "documents",
+          label: "Documents & Contrats",
+          icon: "description",
+          badge: documents.filter((d) => d.doc_type !== "spreadsheet").length,
+        },
+        {
+          key: "spreadsheet",
+          label: "Tableur & Calculs",
+          icon: "table_chart",
+          badge: documents.filter((d) => d.doc_type === "spreadsheet").length,
+        },
+        {
+          key: "collaboration",
+          label: "Collaboration",
+          icon: "forum",
+          badge: openTasksCount,
+        },
+      ],
+    },
+  ];
+
+  const allNavItems = navGroups.flatMap((g) => g.items);
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas">
       <SiteHeader activeTab="none" />
 
-      {/* Admin Workspace Sub-bar matching Stitch AdminModeration */}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 md:px-6">
-        <div className="inline-flex min-h-12 shrink-0 items-center gap-2.5">
-          <span className="text-lg font-semibold text-[#111111]">
-            Administration &amp; Modération
-          </span>
-          <span className="rounded-full bg-deep-charcoal px-2.5 py-0.5 text-xs font-semibold text-sun-gold">
-            Admin
-          </span>
-        </div>
-
-        <div className="order-3 w-full overflow-x-auto md:order-2 md:w-auto">
-          <div
-            role="tablist"
-            aria-label="Vues d'administration"
-            className="inline-flex min-w-max items-center gap-1 rounded-full bg-deep-charcoal p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "pending"}
-              onClick={() => setTab("pending")}
-              className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
-                tab === "pending"
-                  ? "bg-sun-gold font-semibold text-charcoal-deep"
-                  : "text-white hover:text-sun-gold",
-              )}
-            >
-              À valider ({pendingCount})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "reports"}
-              onClick={() => setTab("reports")}
-              className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
-                tab === "reports"
-                  ? "bg-sun-gold font-semibold text-charcoal-deep"
-                  : "text-white hover:text-sun-gold",
-              )}
-            >
-              Signalements ({reports.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "listings"}
-              onClick={() => setTab("listings")}
-              className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
-                tab === "listings"
-                  ? "bg-sun-gold font-semibold text-charcoal-deep"
-                  : "text-white hover:text-sun-gold",
-              )}
-            >
-              Fiches ({listings.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "banners"}
-              onClick={() => setTab("banners")}
-              className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium tabular-nums transition-colors",
-                tab === "banners"
-                  ? "bg-sun-gold font-semibold text-charcoal-deep"
-                  : "text-white hover:text-sun-gold",
-              )}
-            >
-              Publicités ({banners.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "seed"}
-              onClick={() => setTab("seed")}
-              className={cn(
-                "min-h-12 rounded-full px-5 text-sm font-medium transition-colors",
-                tab === "seed"
-                  ? "bg-sun-gold font-semibold text-charcoal-deep"
-                  : "text-white hover:text-sun-gold",
-              )}
-            >
-              Saisie rapide
-            </button>
+      {/* Top Executive Utility Bar (Clocks, Calculator, Refresh, Admin Account) */}
+      <div className="border-b border-outline-variant bg-surface-canvas/90">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-deep-charcoal px-3 py-1 text-xs font-bold text-sun-gold">
+              <MaterialIcon name="dashboard" className="text-[16px]" />
+              <span>Cockpit Admin</span>
+            </span>
+            <LiveWorldClocks />
           </div>
-        </div>
 
-        <div className="order-2 flex items-center gap-2 md:order-3">
-          <span
-            title={adminEmail}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-sun-gold text-sm font-semibold text-charcoal-deep"
-          >
-            AD
-          </span>
-          <form action={adminSignOutAction}>
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              type="submit"
-              aria-label="Se déconnecter"
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-outline-variant bg-white text-[#111111] transition-colors hover:bg-sun-gold-soft"
+              type="button"
+              onClick={() => setCalculatorOpen((v) => !v)}
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors",
+                calculatorOpen
+                  ? "bg-deep-charcoal text-sun-gold"
+                  : "border border-[#111111]/25 bg-white text-[#111111] hover:bg-sun-gold-soft",
+              )}
             >
-              <MaterialIcon name="logout" className="text-[20px]" />
+              <MaterialIcon name="calculate" className="text-[18px]" />
+              <span>Calculatrice / KMF-€</span>
             </button>
-          </form>
+
+            <button
+              type="button"
+              onClick={() => router.refresh()}
+              title="Actualiser les données en direct"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-white text-[#111111] hover:bg-sun-gold-soft"
+            >
+              <MaterialIcon name="refresh" className="text-[18px]" />
+            </button>
+
+            <span
+              title={adminEmail}
+              className="hidden h-10 items-center gap-2 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] sm:inline-flex"
+            >
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sun-gold text-[10px] font-bold text-charcoal-deep">
+                AD
+              </span>
+              <span className="max-w-[140px] truncate">{adminEmail}</span>
+            </span>
+
+            <form action={adminSignOutAction}>
+              <button
+                type="submit"
+                aria-label="Se déconnecter"
+                title="Se déconnecter"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-white text-[#111111] hover:bg-flag-red hover:text-white"
+              >
+                <MaterialIcon name="logout" className="text-[18px]" />
+              </button>
+            </form>
+          </div>
         </div>
       </div>
 
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-4 pb-10 md:gap-6 md:px-6 md:py-6"
-      >
-        {/* Top 4 KPI Cards (Stitch AdminModeration parity) */}
-        <section className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4 lg:gap-4">
-          <article className="flex flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 md:p-6">
-            <div className="flex items-start justify-between">
-              <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
-                {pendingCount}
-              </span>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal text-sun-gold">
-                <MaterialIcon name="pending_actions" className="text-[22px]" />
-              </span>
-            </div>
-            <p className="text-sm font-medium text-surface-variant-text md:text-base">
-              À valider (modération)
-            </p>
-          </article>
+      {/* Mobile Horizontal Navigation Strip */}
+      <div className="overflow-x-auto border-b border-outline-variant bg-deep-charcoal px-3 py-2 lg:hidden">
+        <div className="inline-flex min-w-max items-center gap-1.5">
+          {allNavItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={cn(
+                "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors",
+                tab === item.key
+                  ? "bg-sun-gold text-charcoal-deep"
+                  : "text-white hover:text-sun-gold",
+              )}
+            >
+              <MaterialIcon name={item.icon} className="text-[17px]" />
+              <span>{item.label}</span>
+              {typeof item.badge === "number" && item.badge > 0 ? (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                    tab === item.key
+                      ? "bg-deep-charcoal text-sun-gold"
+                      : item.alertBadge
+                        ? "bg-flag-red text-white"
+                        : "bg-white/15 text-white",
+                  )}
+                >
+                  {item.badge}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          <article className="flex flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 md:p-6">
-            <div className="flex items-start justify-between">
-              <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
-                {reports.length}
-              </span>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-flag-red text-white">
-                <MaterialIcon name="flag" className="text-[22px]" />
-              </span>
-            </div>
-            <p className="text-sm font-medium text-surface-variant-text md:text-base">
-              Signalements ouverts
-            </p>
-          </article>
-
-          <article className="flex flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 md:p-6">
-            <div className="flex items-start justify-between">
-              <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
-                {totalVerified}
-              </span>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-comoros-green text-white">
-                <MaterialIcon name="verified" className="text-[22px]" />
-              </span>
-            </div>
-            <p className="text-sm font-medium text-surface-variant-text md:text-base">
-              Pros vérifiés
-            </p>
-          </article>
-
-          <article className="flex flex-col justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 md:p-6">
-            <div className="flex items-start justify-between">
-              <span className="text-[32px] font-medium leading-none text-[#111111] tabular-nums md:text-[44px]">
-                {totalContactClicks}
-              </span>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-deep-charcoal text-whatsapp">
-                <MaterialIcon name="chat" className="text-[22px]" />
-              </span>
-            </div>
-            <p className="text-sm font-medium text-surface-variant-text md:text-base">
-              Clics contact
-            </p>
-          </article>
-        </section>
-
-        {feedback ? (
-          <p
-            role="status"
-            className={cn(
-              "rounded-2xl px-4 py-3 text-sm font-medium",
-              feedback.type === "success"
-                ? "bg-sun-gold-soft text-charcoal-deep"
-                : "border border-flag-red/30 bg-white text-flag-red",
-            )}
+      {/* Main Executive Shell: Left Sidebar (Desktop) + Active Workspace */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-6 px-4 py-5 md:px-6 lg:grid-cols-12">
+        {/* Desktop Sidebar Command Rail */}
+        <aside className="hidden lg:col-span-3 lg:block xl:col-span-2">
+          <nav
+            aria-label="Navigation Cockpit Admin"
+            className="sticky top-20 flex flex-col gap-5 rounded-[28px] bg-deep-charcoal p-3.5 text-white shadow-lg"
           >
-            {feedback.text}
-          </p>
-        ) : null}
+            {navGroups.map((grp) => (
+              <div key={grp.group} className="flex flex-col gap-1">
+                <p className="px-3 pb-1 text-[11px] font-semibold text-dark-surface-variant-text">
+                  {grp.group}
+                </p>
+                {grp.items.map((item) => {
+                  const active = tab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setTab(item.key)}
+                      className={cn(
+                        "flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl px-3 text-left text-xs font-semibold transition-colors",
+                        active
+                          ? "bg-sun-gold text-charcoal-deep"
+                          : "text-white hover:bg-charcoal-surface hover:text-sun-gold",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <MaterialIcon
+                          name={item.icon}
+                          className="shrink-0 text-[19px]"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {typeof item.badge === "number" && item.badge > 0 ? (
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
+                            active
+                              ? "bg-deep-charcoal text-sun-gold"
+                              : item.alertBadge
+                                ? "bg-flag-red text-white"
+                                : "bg-white/15 text-white",
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
 
-        {/* Dark Charcoal Bento Panel */}
-        <section className="flex flex-col gap-4 rounded-[32px] bg-deep-charcoal p-4 text-white md:p-7">
+            <div className="border-t border-white/10 pt-3">
+              <Link
+                href="/"
+                className="flex min-h-10 items-center gap-2 rounded-2xl px-3 text-xs font-medium text-dark-surface-variant-text hover:bg-charcoal-surface hover:text-white"
+              >
+                <MaterialIcon name="open_in_new" className="text-[16px]" />
+                <span>Voir le site public</span>
+              </Link>
+            </div>
+          </nav>
+        </aside>
+
+        {/* Main Workspace Column */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex flex-col gap-5 pb-12 lg:col-span-9 xl:col-span-10"
+        >
+          {feedback ? (
+            <div
+              role="status"
+              className={cn(
+                "flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium",
+                feedback.type === "success"
+                  ? "border border-[#111111]/20 bg-sun-gold-soft text-charcoal-deep"
+                  : "border border-flag-red bg-white text-flag-red",
+              )}
+            >
+              <span>{feedback.text}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Fermer la notification"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/10"
+              >
+                <MaterialIcon name="close" className="text-[16px]" />
+              </button>
+            </div>
+          ) : null}
+
+          {/* TAB 1: REPORTING & EXECUTIVE OVERVIEW */}
+          {tab === "overview" ? (
+            <AdminReportingView
+              listings={listings}
+              reports={reports}
+              banners={banners}
+              categories={categories}
+              onInspectListing={(item) => setInspectedListingId(item.id)}
+              onNavigateTab={setTab}
+            />
+          ) : null}
+
+          {/* TAB 2: PENDING MODERATION QUEUE (WITH CLICK-TO-INSPECT) */}
           {tab === "pending" ? (
-            <>
+            <section className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
-                  Fiches en attente de validation ({pendingListings.length})
-                </h1>
-                {pendingListings.length > 0 ? (
-                  <span className="rounded-full bg-sun-gold px-3.5 py-1 text-xs font-semibold text-charcoal-deep">
-                    Modération manuelle
-                  </span>
-                ) : null}
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111] tabular-nums">
+                    Fiches à valider ({pendingListings.length})
+                  </h1>
+                  <p className="text-sm text-surface-variant-text">
+                    Cliquez sur une annonce ou sur « Inspecter » pour voir
+                    photos, audio, texte complet et diagnostic de sécurité avant
+                    validation.
+                  </p>
+                </div>
               </div>
 
               {pendingListings.length === 0 ? (
-                <div className="rounded-[24px] bg-charcoal-surface p-8 text-center text-base text-dark-surface-variant-text">
-                  Aucune fiche en attente. Toutes les soumissions ont été
-                  modérées !
+                <div className="rounded-[24px] border border-outline-variant bg-white p-10 text-center">
+                  <MaterialIcon
+                    name="check_circle"
+                    className="mx-auto text-[40px] text-comoros-green"
+                  />
+                  <p className="mt-2 text-base font-semibold text-[#111111]">
+                    Aucune fiche en attente de modération
+                  </p>
+                  <p className="mt-1 text-sm text-surface-variant-text">
+                    Toutes les soumissions ont déjà été traitées.
+                  </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
-                  <table className="w-full min-w-[740px] border-collapse text-left">
+                <div className="overflow-x-auto rounded-[24px] border-2 border-[#111111] bg-white">
+                  <table className="w-full min-w-[780px] border-collapse text-left">
                     <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
-                        <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
-                          Fiche soumise
+                        <th className="px-5 py-3.5 text-xs font-semibold text-surface-variant-text">
+                          Fiche soumise (cliquez pour inspecter)
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
-                          Zone &amp; Catégorie
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
+                          Médias &amp; Zone
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Type
                         </th>
-                        <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
-                          Décision
+                        <th className="px-5 py-3.5 text-right text-xs font-semibold text-surface-variant-text">
+                          Décision rapide
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant">
                       {pendingListings.map((item) => (
-                        <tr key={item.id} className="bg-sun-gold-soft/75">
+                        <tr
+                          key={item.id}
+                          className="bg-sun-gold-soft/45 transition-colors hover:bg-sun-gold-soft/80"
+                        >
                           <td className="px-5 py-4">
-                            <p className="font-semibold text-[#111111]">
-                              {item.title}
-                            </p>
-                            <p className="text-xs font-medium text-surface-variant-text tabular-nums">
-                              {displayPhoneNumber(item.phone_number)}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setInspectedListingId(item.id)}
+                              className="text-left group"
+                            >
+                              <p className="font-semibold text-[#111111] group-hover:underline">
+                                {item.title}
+                              </p>
+                              <p className="line-clamp-1 max-w-md text-xs text-surface-variant-text">
+                                {item.description ||
+                                  "Aucune description saisie"}
+                              </p>
+                              <p className="mt-0.5 text-xs font-medium text-muted-gray tabular-nums">
+                                {displayPhoneNumber(item.phone_number)} ·{" "}
+                                {new Date(item.created_at).toLocaleDateString(
+                                  "fr-FR",
+                                )}
+                              </p>
+                            </button>
                           </td>
                           <td className="px-4 py-4">
                             <span
@@ -506,15 +713,44 @@ export function AdminDashboard({
                             >
                               {item.islandShort} · {item.city}
                             </span>
-                            <p className="mt-1 text-xs text-surface-variant-text">
-                              {item.categoryName}
-                            </p>
+                            <div className="mt-1.5 flex items-center gap-2 text-[11px] font-medium text-surface-variant-text">
+                              <span>{item.categoryName}</span>
+                              {item.image_urls.length > 0 ? (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 font-semibold text-[#111111]">
+                                  <MaterialIcon
+                                    name="photo"
+                                    className="text-[13px]"
+                                  />
+                                  {item.image_urls.length}
+                                </span>
+                              ) : null}
+                              {item.audio_url ? (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-deep-charcoal px-2 py-0.5 font-semibold text-sun-gold">
+                                  <MaterialIcon
+                                    name="mic"
+                                    className="text-[13px]"
+                                  />
+                                  Audio
+                                </span>
+                              ) : null}
+                            </div>
                           </td>
-                          <td className="px-4 py-4 text-xs font-semibold uppercase text-surface-variant-text">
+                          <td className="px-4 py-4 text-xs font-bold uppercase text-surface-variant-text">
                             {item.listing_type}
                           </td>
                           <td className="px-5 py-4">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setInspectedListingId(item.id)}
+                                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#111111] bg-white px-3.5 text-xs font-semibold text-[#111111] hover:bg-surface-canvas"
+                              >
+                                <MaterialIcon
+                                  name="visibility"
+                                  className="text-[16px]"
+                                />
+                                <span>Inspecter</span>
+                              </button>
                               <button
                                 type="button"
                                 disabled={isPending}
@@ -523,11 +759,11 @@ export function AdminDashboard({
                                     approveListingAction(item.id, false),
                                   )
                                 }
-                                className="inline-flex min-h-12 items-center gap-1 rounded-full bg-sun-gold px-4 text-xs font-semibold text-charcoal-deep"
+                                className="inline-flex min-h-10 items-center gap-1 rounded-full bg-sun-gold px-3.5 text-xs font-semibold text-charcoal-deep"
                               >
                                 <MaterialIcon
                                   name="check"
-                                  className="text-[18px]"
+                                  className="text-[16px]"
                                 />
                                 <span>Approuver</span>
                               </button>
@@ -539,11 +775,11 @@ export function AdminDashboard({
                                     approveListingAction(item.id, true),
                                   )
                                 }
-                                className="inline-flex min-h-12 items-center gap-1 rounded-full bg-comoros-green px-4 text-xs font-semibold text-white"
+                                className="inline-flex min-h-10 items-center gap-1 rounded-full bg-comoros-green px-3.5 text-xs font-semibold text-white"
                               >
                                 <MaterialIcon
                                   name="verified"
-                                  className="text-[18px]"
+                                  className="text-[16px]"
                                 />
                                 <span>Vérifier</span>
                               </button>
@@ -555,11 +791,11 @@ export function AdminDashboard({
                                     setListingStatusAction(item.id, "rejected"),
                                   )
                                 }
-                                className="inline-flex min-h-12 items-center gap-1 rounded-full border border-flag-red bg-white px-4 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
+                                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-flag-red bg-white px-3.5 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
                               >
                                 <MaterialIcon
                                   name="close"
-                                  className="text-[18px]"
+                                  className="text-[16px]"
                                 />
                                 <span>Rejeter</span>
                               </button>
@@ -571,41 +807,43 @@ export function AdminDashboard({
                   </table>
                 </div>
               )}
-            </>
+            </section>
           ) : null}
 
+          {/* TAB 3: REPORTS */}
           {tab === "reports" ? (
-            <>
+            <section className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
-                  File de modération &amp; Signalements
-                </h1>
-                {reports.length > 0 ? (
-                  <span className="rounded-full bg-flag-red px-3.5 py-1 text-xs font-semibold text-white tabular-nums">
-                    {reports.length} à traiter
-                  </span>
-                ) : null}
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
+                    Signalements ouverts ({reports.length})
+                  </h1>
+                  <p className="text-sm text-surface-variant-text">
+                    Inspectez chaque fiche signalée avant de classer, masquer ou
+                    supprimer.
+                  </p>
+                </div>
               </div>
 
               {reports.length === 0 ? (
-                <div className="rounded-[24px] bg-charcoal-surface p-8 text-center text-base text-dark-surface-variant-text">
+                <div className="rounded-[24px] border border-outline-variant bg-white p-10 text-center text-sm text-surface-variant-text">
                   Aucun signalement ouvert pour le moment. Tout est propre !
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
-                  <table className="w-full min-w-[680px] border-collapse text-left">
+                <div className="overflow-x-auto rounded-[24px] border-2 border-[#111111] bg-white">
+                  <table className="w-full min-w-[700px] border-collapse text-left">
                     <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
-                        <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
-                          Fiche
+                        <th className="px-5 py-3.5 text-xs font-semibold text-surface-variant-text">
+                          Fiche signalée
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Île
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Motif
                         </th>
-                        <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
+                        <th className="px-5 py-3.5 text-right text-xs font-semibold text-surface-variant-text">
                           Actions
                         </th>
                       </tr>
@@ -614,12 +852,15 @@ export function AdminDashboard({
                       {reports.map((report) => (
                         <tr key={report.id}>
                           <td className="px-5 py-4">
-                            <Link
-                              href={`/fiche/${report.listingSlug}`}
-                              className="font-semibold text-[#111111] hover:underline"
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setInspectedListingId(report.listing_id)
+                              }
+                              className="text-left font-semibold text-[#111111] hover:underline"
                             >
                               {report.listingTitle}
-                            </Link>
+                            </button>
                             <p className="text-xs font-medium text-surface-variant-text tabular-nums">
                               {displayPhoneNumber(report.listingPhone)}
                             </p>
@@ -645,7 +886,16 @@ export function AdminDashboard({
                             ) : null}
                           </td>
                           <td className="px-5 py-4">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setInspectedListingId(report.listing_id)
+                                }
+                                className="min-h-10 rounded-full border border-[#111111] bg-white px-3.5 text-xs font-semibold text-[#111111]"
+                              >
+                                Inspecter
+                              </button>
                               <button
                                 type="button"
                                 disabled={isPending}
@@ -657,7 +907,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-12 rounded-full bg-sun-gold px-4 text-xs font-semibold text-charcoal-deep"
+                                className="min-h-10 rounded-full bg-sun-gold px-3.5 text-xs font-semibold text-charcoal-deep"
                               >
                                 Classer
                               </button>
@@ -672,7 +922,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-12 rounded-full border border-outline-variant bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-surface-canvas"
+                                className="min-h-10 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111]"
                               >
                                 Masquer
                               </button>
@@ -686,7 +936,7 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-12 rounded-full border border-flag-red bg-white px-4 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
+                                className="min-h-10 rounded-full border border-flag-red bg-white px-3.5 text-xs font-semibold text-flag-red hover:bg-flag-red hover:text-white"
                               >
                                 Supprimer
                               </button>
@@ -698,107 +948,256 @@ export function AdminDashboard({
                   </table>
                 </div>
               )}
-            </>
+            </section>
           ) : null}
 
+          {/* TAB 4: ALL LISTINGS (SEARCH + FILTERS + BULK ACTIONS + FULL INSPECTOR) */}
           {tab === "listings" ? (
-            <>
+            <section className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
-                  Toutes les fiches ({listings.length})
-                </h1>
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111] tabular-nums">
+                    Fiches &amp; Annonces ({filteredListings.length} /{" "}
+                    {listings.length})
+                  </h1>
+                  <p className="text-sm text-surface-variant-text">
+                    Cliquez sur une fiche pour inspecter son contenu complet, la
+                    modifier, la sponsoriser ou la modérer.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setTab("seed")}
-                  className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sun-gold px-4 text-sm font-semibold text-charcoal-deep"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sun-gold px-5 text-xs font-semibold text-charcoal-deep"
                 >
                   <MaterialIcon name="add" className="text-[18px]" />
-                  <span>Saisie rapide</span>
+                  <span>Nouvelle fiche</span>
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
-                <table className="w-full min-w-[760px] border-collapse text-left">
+              {/* Search & Multi-Filter Bar */}
+              <div className="grid grid-cols-1 gap-2.5 rounded-[22px] border border-outline-variant bg-white p-3.5 md:grid-cols-12">
+                <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-surface-canvas px-3.5 md:col-span-4">
+                  <MaterialIcon
+                    name="search"
+                    className="text-[18px] text-surface-variant-text"
+                  />
+                  <input
+                    type="search"
+                    value={listQuery}
+                    onChange={(e) => setListQuery(e.target.value)}
+                    placeholder="Titre, ville, téléphone, mot-clé..."
+                    className="min-h-10 w-full border-0 bg-transparent text-xs text-[#111111] focus:ring-0"
+                  />
+                </div>
+
+                <select
+                  value={listStatusFilter}
+                  onChange={(e) =>
+                    setListStatusFilter(e.target.value as ListingStatus | "all")
+                  }
+                  className="min-h-10 rounded-full border border-outline-variant bg-surface-canvas px-3 text-xs font-semibold md:col-span-2"
+                >
+                  <option value="all">Tous statuts</option>
+                  <option value="published">En ligne</option>
+                  <option value="pending">En attente</option>
+                  <option value="archived">Archivées</option>
+                  <option value="rejected">Refusées</option>
+                </select>
+
+                <select
+                  value={listTypeFilter}
+                  onChange={(e) =>
+                    setListTypeFilter(e.target.value as ListingType | "all")
+                  }
+                  className="min-h-10 rounded-full border border-outline-variant bg-surface-canvas px-3 text-xs font-semibold md:col-span-2"
+                >
+                  <option value="all">Tous types</option>
+                  <option value="pro">Pros</option>
+                  <option value="annonce">Annonces</option>
+                  <option value="entraide">Entraide</option>
+                </select>
+
+                <select
+                  value={listIslandFilter}
+                  onChange={(e) =>
+                    setListIslandFilter(e.target.value as IslandCode | "all")
+                  }
+                  className="min-h-10 rounded-full border border-outline-variant bg-surface-canvas px-3 text-xs font-semibold md:col-span-2"
+                >
+                  <option value="all">Toutes îles</option>
+                  {ISLANDS.map((i) => (
+                    <option key={i.code} value={i.code}>
+                      {i.shortLabel}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={listPlanFilter}
+                  onChange={(e) =>
+                    setListPlanFilter(
+                      e.target.value as "all" | "paid" | "free" | "unclaimed",
+                    )
+                  }
+                  className="min-h-10 rounded-full border border-outline-variant bg-surface-canvas px-3 text-xs font-semibold md:col-span-1"
+                >
+                  <option value="all">Offre</option>
+                  <option value="paid">Payant</option>
+                  <option value="free">Gratuit</option>
+                  <option value="unclaimed">Non rev.</option>
+                </select>
+
+                <select
+                  value={listSort}
+                  onChange={(e) =>
+                    setListSort(e.target.value as "recent" | "views" | "clicks")
+                  }
+                  className="min-h-10 rounded-full border border-outline-variant bg-surface-canvas px-3 text-xs font-semibold md:col-span-1"
+                >
+                  <option value="recent">Récent</option>
+                  <option value="views">Vues</option>
+                  <option value="clicks">Clics</option>
+                </select>
+              </div>
+
+              {/* Bulk Actions Bar */}
+              {selectedIds.size > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-deep-charcoal px-4 py-3 text-xs text-white">
+                  <span className="font-semibold text-sun-gold tabular-nums">
+                    {selectedIds.size} fiche(s) sélectionnée(s)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleBulkStatus("published")}
+                      className="min-h-9 rounded-full bg-comoros-green px-3.5 font-semibold text-white"
+                    >
+                      Publier la sélection
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleBulkStatus("archived")}
+                      className="min-h-9 rounded-full bg-white/15 px-3.5 font-semibold text-white hover:bg-white/25"
+                    >
+                      Archiver
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleBulkStatus("rejected")}
+                      className="min-h-9 rounded-full bg-flag-red px-3.5 font-semibold text-white"
+                    >
+                      Rejeter
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIds(new Set())}
+                      className="min-h-9 rounded-full px-3 text-dark-surface-variant-text hover:text-white"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="overflow-x-auto rounded-[24px] border-2 border-[#111111] bg-white">
+                <table className="w-full min-w-[840px] border-collapse text-left">
                   <thead className="border-b border-outline-variant bg-surface-canvas">
                     <tr>
-                      <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
-                        Fiche
+                      <th className="w-10 px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label="Tout sélectionner"
+                          checked={
+                            filteredListings.length > 0 &&
+                            filteredListings.every((l) => selectedIds.has(l.id))
+                          }
+                          onChange={toggleSelectAllFiltered}
+                          className="h-4 w-4 accent-deep-charcoal"
+                        />
                       </th>
-                      <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                      <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
+                        Fiche (cliquez pour inspecter)
+                      </th>
+                      <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                         Zone &amp; Catégorie
                       </th>
-                      <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
-                        Stats
+                      <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
+                        Perf.
                       </th>
-                      <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
+                      <th className="px-5 py-3.5 text-right text-xs font-semibold text-surface-variant-text">
                         Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {listings.map((item) => {
+                    {filteredListings.map((item) => {
                       const isSponsored = isActivelyFeatured(item);
                       return (
                         <tr
                           key={item.id}
                           className={cn(
-                            isSponsored ||
-                              (!item.is_verified && item.status === "published")
-                              ? "bg-sun-gold-soft"
-                              : "bg-white",
+                            "transition-colors hover:bg-surface-canvas/50",
+                            isSponsored && "bg-sun-gold-soft/40",
                           )}
                         >
-                          <td className="px-5 py-4">
-                            <Link
-                              href={`/fiche/${item.slug}`}
-                              className="flex flex-wrap items-center gap-1.5 font-semibold text-[#111111] hover:underline"
+                          <td className="px-4 py-4">
+                            <input
+                              type="checkbox"
+                              aria-label={`Sélectionner ${item.title}`}
+                              checked={selectedIds.has(item.id)}
+                              onChange={() => toggleRowSelection(item.id)}
+                              className="h-4 w-4 accent-deep-charcoal"
+                            />
+                          </td>
+                          <td className="px-4 py-4">
+                            <button
+                              type="button"
+                              onClick={() => setInspectedListingId(item.id)}
+                              className="flex flex-col gap-1 text-left group"
                             >
-                              <span>{item.title}</span>
-                              {item.is_verified ? (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-comoros-green px-2 py-0.5 text-[11px] font-semibold text-white">
-                                  <MaterialIcon
-                                    name="verified"
-                                    className="text-[13px]"
-                                  />
-                                  <span>Vérifié</span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-[#111111] group-hover:underline">
+                                  {item.title}
                                 </span>
-                              ) : null}
-                              {isSponsored ? (
-                                <span className="rounded-full bg-deep-charcoal px-2 py-0.5 text-[11px] font-semibold text-sun-gold">
-                                  Sponsorisé
-                                </span>
-                              ) : null}
-                              {!item.is_claimed ? (
-                                <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-charcoal-deep">
-                                  À revendiquer
-                                </span>
-                              ) : null}
-                            </Link>
-                            <p className="text-xs font-medium text-surface-variant-text tabular-nums">
-                              {displayPhoneNumber(item.phone_number)} ·{" "}
-                              {item.status === "pending"
-                                ? "En attente"
-                                : item.status === "rejected"
-                                  ? "Refusée"
-                                  : item.status === "archived"
-                                    ? "Archivée"
-                                    : "En ligne"}
-                              {isSponsored && item.featured_until
-                                ? ` · Sponsor jusqu'au ${new Intl.DateTimeFormat(
-                                    "fr-FR",
-                                    {
-                                      day: "numeric",
-                                      month: "short",
-                                    },
-                                  ).format(new Date(item.featured_until))}`
-                                : ""}
-                              {item.expires_at
-                                ? ` · Exp. ${new Intl.DateTimeFormat("fr-FR", {
-                                    day: "numeric",
-                                    month: "short",
-                                  }).format(new Date(item.expires_at))}`
-                                : ""}
-                            </p>
+                                {item.is_verified ? (
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-comoros-green px-2 py-0.5 text-[10px] font-semibold text-white">
+                                    <MaterialIcon
+                                      name="verified"
+                                      className="text-[12px]"
+                                    />
+                                    Vérifié
+                                  </span>
+                                ) : null}
+                                {isSponsored ? (
+                                  <span className="rounded-full bg-deep-charcoal px-2 py-0.5 text-[10px] font-semibold text-sun-gold">
+                                    Payant · Sponsor
+                                  </span>
+                                ) : null}
+                                {!item.is_claimed ? (
+                                  <span className="rounded-full bg-warning px-2 py-0.5 text-[10px] font-semibold text-charcoal-deep">
+                                    À revendiquer
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="text-xs font-medium text-surface-variant-text tabular-nums">
+                                {displayPhoneNumber(item.phone_number)} ·{" "}
+                                {item.status === "pending"
+                                  ? "En attente"
+                                  : item.status === "rejected"
+                                    ? "Refusée"
+                                    : item.status === "archived"
+                                      ? "Archivée"
+                                      : "En ligne"}
+                                {item.image_urls.length > 0
+                                  ? ` · ${item.image_urls.length} photo(s)`
+                                  : ""}
+                                {item.audio_url ? " · Vocal" : ""}
+                              </p>
+                            </button>
                           </td>
                           <td className="px-4 py-4">
                             <span
@@ -814,11 +1213,25 @@ export function AdminDashboard({
                             </p>
                           </td>
                           <td className="px-4 py-4 text-xs font-medium text-surface-variant-text tabular-nums">
-                            {item.views_count} vues ·{" "}
-                            {item.contact_clicks_count} clics
+                            <p className="font-semibold text-[#111111]">
+                              {item.views_count} vues
+                            </p>
+                            <p>{item.contact_clicks_count} clics</p>
                           </td>
                           <td className="px-5 py-4">
                             <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setInspectedListingId(item.id)}
+                                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#111111] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-sun-gold-soft"
+                              >
+                                <MaterialIcon
+                                  name="visibility"
+                                  className="text-[16px]"
+                                />
+                                <span>Ouvrir</span>
+                              </button>
+
                               <button
                                 type="button"
                                 disabled={isPending}
@@ -831,7 +1244,7 @@ export function AdminDashboard({
                                   )
                                 }
                                 className={cn(
-                                  "inline-flex min-h-12 items-center gap-1 rounded-full px-3.5 text-xs font-semibold",
+                                  "inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-xs font-semibold",
                                   item.is_verified
                                     ? "border border-outline-variant bg-white text-[#111111]"
                                     : "bg-comoros-green text-white",
@@ -839,7 +1252,7 @@ export function AdminDashboard({
                               >
                                 <MaterialIcon
                                   name="verified"
-                                  className="text-[16px]"
+                                  className="text-[15px]"
                                 />
                                 <span>
                                   {item.is_verified ? "Retirer" : "Vérifier"}
@@ -855,45 +1268,27 @@ export function AdminDashboard({
                                       setListingFeaturedAction(item.id, 0),
                                     )
                                   }
-                                  className="inline-flex min-h-12 items-center gap-1 rounded-full bg-deep-charcoal px-3 text-xs font-semibold text-sun-gold"
+                                  className="inline-flex min-h-10 items-center gap-1 rounded-full bg-deep-charcoal px-3 text-xs font-semibold text-sun-gold"
                                 >
-                                  <MaterialIcon
-                                    name="auto_awesome"
-                                    className="text-[16px]"
-                                  />
                                   <span>Stop sponsor</span>
                                 </button>
                               ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() =>
-                                      runAction(() =>
-                                        setListingFeaturedAction(item.id, 30),
-                                      )
-                                    }
-                                    className="inline-flex min-h-12 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
-                                  >
-                                    <MaterialIcon
-                                      name="auto_awesome"
-                                      className="text-[16px]"
-                                    />
-                                    <span>+30j</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() =>
-                                      runAction(() =>
-                                        setListingFeaturedAction(item.id, 90),
-                                      )
-                                    }
-                                    className="inline-flex min-h-12 items-center rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
-                                  >
-                                    <span>+90j</span>
-                                  </button>
-                                </>
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    runAction(() =>
+                                      setListingFeaturedAction(item.id, 30),
+                                    )
+                                  }
+                                  className="inline-flex min-h-10 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-sun-gold-soft"
+                                >
+                                  <MaterialIcon
+                                    name="auto_awesome"
+                                    className="text-[15px]"
+                                  />
+                                  <span>+30j</span>
+                                </button>
                               )}
 
                               {!item.is_claimed ? (
@@ -905,7 +1300,7 @@ export function AdminDashboard({
                                       markListingClaimedAction(item.id, true),
                                     )
                                   }
-                                  className="min-h-12 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
+                                  className="min-h-10 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
                                 >
                                   Revendiquée
                                 </button>
@@ -920,14 +1315,10 @@ export function AdminDashboard({
                                       extendListingExpirationAction(item.id),
                                     )
                                   }
-                                  title="Prolonger l'annonce de 30 jours"
-                                  className="inline-flex min-h-12 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] tabular-nums"
+                                  title="Prolonger de 30 jours"
+                                  className="min-h-10 rounded-full border border-outline-variant bg-white px-2.5 text-xs font-semibold text-[#111111]"
                                 >
-                                  <MaterialIcon
-                                    name="event_repeat"
-                                    className="text-[16px]"
-                                  />
-                                  <span>Exp +30j</span>
+                                  Exp +30j
                                 </button>
                               ) : null}
 
@@ -944,28 +1335,11 @@ export function AdminDashboard({
                                     ),
                                   )
                                 }
-                                className="min-h-12 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111]"
+                                className="min-h-10 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111]"
                               >
                                 {item.status === "published"
                                   ? "Masquer"
                                   : "Publier"}
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                aria-label="Supprimer la fiche"
-                                onClick={() =>
-                                  runAction(() =>
-                                    deleteListingByAdminAction(item.id),
-                                  )
-                                }
-                                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-flag-red bg-white text-flag-red hover:bg-flag-red hover:text-white"
-                              >
-                                <MaterialIcon
-                                  name="delete"
-                                  className="text-[18px]"
-                                />
                               </button>
                             </div>
                           </td>
@@ -975,27 +1349,30 @@ export function AdminDashboard({
                   </tbody>
                 </table>
               </div>
-            </>
+            </section>
           ) : null}
 
+          {/* TAB 5: DIRECT AD BANNERS */}
           {tab === "banners" ? (
-            <>
+            <section className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white tabular-nums md:text-2xl">
-                  Bannières publicitaires directes ({banners.length})
-                </h1>
-                <span className="rounded-full bg-sun-gold-soft px-3 py-1 text-xs font-semibold text-charcoal-deep">
-                  Zéro script tiers · Suivi des clics
-                </span>
+                <div>
+                  <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111] tabular-nums">
+                    Régie Publicitaire Directe ({banners.length})
+                  </h1>
+                  <p className="text-sm text-surface-variant-text">
+                    Vendez vos emplacements Accueil et Catégories en direct avec
+                    suivi des clics natif.
+                  </p>
+                </div>
               </div>
 
-              {/* Create Banner Form */}
               <form
                 onSubmit={handleCreateBanner}
-                className="grid grid-cols-1 gap-4 rounded-[24px] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
+                className="grid grid-cols-1 gap-4 rounded-[24px] border-2 border-[#111111] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
               >
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="banner-title" className="text-sm font-medium">
+                  <label htmlFor="banner-title" className="text-xs font-semibold">
                     Titre annonceur *
                   </label>
                   <input
@@ -1005,14 +1382,14 @@ export function AdminDashboard({
                     value={bannerTitle}
                     onChange={(e) => setBannerTitle(e.target.value)}
                     placeholder="Ex : Partenaire Fondateur — Transit Comores"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-target-url"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     URL de destination *
                   </label>
@@ -1023,14 +1400,14 @@ export function AdminDashboard({
                     value={bannerTargetUrl}
                     onChange={(e) => setBannerTargetUrl(e.target.value)}
                     placeholder="https://... ou /fiche/..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-placement"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     Emplacement *
                   </label>
@@ -1040,7 +1417,7 @@ export function AdminDashboard({
                     onChange={(e) =>
                       setBannerPlacement(e.target.value as BannerPlacement)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   >
                     <option value="home_top">Accueil (home_top)</option>
                     <option value="category_top">
@@ -1052,16 +1429,16 @@ export function AdminDashboard({
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-category"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
-                    Catégorie ciblée (optionnel, pour category_top)
+                    Catégorie ciblée (si category_top)
                   </label>
                   <select
                     id="banner-category"
                     value={bannerCategoryId}
                     disabled={bannerPlacement !== "category_top"}
                     onChange={(e) => setBannerCategoryId(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base disabled:opacity-50"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm disabled:opacity-50"
                   >
                     <option value="">Toutes les catégories</option>
                     {categories.map((c) => (
@@ -1075,7 +1452,7 @@ export function AdminDashboard({
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-image-file"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     Image bannière (WebP/JPEG/PNG, max 250 Ko)
                   </label>
@@ -1086,68 +1463,68 @@ export function AdminDashboard({
                     onChange={(e) =>
                       setBannerFile(e.target.files?.[0] ?? null)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 py-2.5 text-sm"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 py-2 text-xs"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-image-url"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
-                    Ou URL d&apos;image directe (si pas de fichier)
+                    Ou URL d&apos;image directe
                   </label>
                   <input
                     id="banner-image-url"
                     type="text"
                     value={bannerImageUrl}
                     onChange={(e) => setBannerImageUrl(e.target.value)}
-                    placeholder="https://...supabase.co/... ou /..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    placeholder="https://... ou /images/..."
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-starts-at"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
-                    Début d&apos;affichage (optionnel)
+                    Début d&apos;affichage
                   </label>
                   <input
                     id="banner-starts-at"
                     type="date"
                     value={bannerStartsAt}
                     onChange={(e) => setBannerStartsAt(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="banner-ends-at"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
-                    Fin d&apos;affichage (optionnel)
+                    Fin d&apos;affichage
                   </label>
                   <input
                     id="banner-ends-at"
                     type="date"
                     value={bannerEndsAt}
                     onChange={(e) => setBannerEndsAt(e.target.value)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 md:col-span-2">
-                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
                     <input
                       type="checkbox"
                       checked={bannerActive}
                       onChange={(e) => setBannerActive(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="text-sm font-semibold">
+                    <span className="text-xs font-semibold">
                       Active immédiatement
                     </span>
                   </label>
@@ -1155,34 +1532,33 @@ export function AdminDashboard({
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-7 text-base font-semibold text-charcoal-deep"
+                    className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-sun-gold px-6 text-sm font-semibold text-charcoal-deep"
                   >
-                    <MaterialIcon name="campaign" className="text-[20px]" />
+                    <MaterialIcon name="campaign" className="text-[19px]" />
                     <span>Ajouter la bannière</span>
                   </button>
                 </div>
               </form>
 
-              {/* Existing Banners Table */}
               {banners.length === 0 ? (
-                <div className="rounded-[24px] bg-charcoal-surface p-8 text-center text-base text-dark-surface-variant-text">
+                <div className="rounded-[24px] border border-outline-variant bg-white p-8 text-center text-sm text-surface-variant-text">
                   Aucune bannière configurée pour le moment.
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-[24px] bg-white text-[#111111]">
+                <div className="overflow-x-auto rounded-[24px] border border-outline-variant bg-white">
                   <table className="w-full min-w-[700px] border-collapse text-left">
                     <thead className="border-b border-outline-variant bg-surface-canvas">
                       <tr>
-                        <th className="px-5 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-5 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Bannière
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Emplacement
                         </th>
-                        <th className="px-4 py-3.5 text-sm font-medium text-surface-variant-text">
+                        <th className="px-4 py-3.5 text-xs font-semibold text-surface-variant-text">
                           Clics
                         </th>
-                        <th className="px-5 py-3.5 text-right text-sm font-medium text-surface-variant-text">
+                        <th className="px-5 py-3.5 text-right text-xs font-semibold text-surface-variant-text">
                           Actions
                         </th>
                       </tr>
@@ -1212,9 +1588,8 @@ export function AdminDashboard({
                                 {banner.is_active ? "Active" : "En pause"}
                               </p>
                             </td>
-                            <td className="px-4 py-4 text-sm font-semibold text-[#111111] tabular-nums">
-                              {banner.clicks_count} clic
-                              {banner.clicks_count > 1 ? "s" : ""}
+                            <td className="px-4 py-4 text-sm font-bold text-[#111111] tabular-nums">
+                              {banner.clicks_count}
                             </td>
                             <td className="px-5 py-4">
                               <div className="flex items-center justify-end gap-2">
@@ -1230,15 +1605,13 @@ export function AdminDashboard({
                                     )
                                   }
                                   className={cn(
-                                    "min-h-12 rounded-full px-4 text-xs font-semibold",
+                                    "min-h-10 rounded-full px-4 text-xs font-semibold",
                                     banner.is_active
                                       ? "border border-outline-variant bg-white text-[#111111]"
                                       : "bg-sun-gold text-charcoal-deep",
                                   )}
                                 >
-                                  {banner.is_active
-                                    ? "Mettre en pause"
-                                    : "Activer"}
+                                  {banner.is_active ? "Pause" : "Activer"}
                                 </button>
                                 <button
                                   type="button"
@@ -1249,11 +1622,11 @@ export function AdminDashboard({
                                       deleteAdBannerAction(banner.id),
                                     )
                                   }
-                                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-flag-red bg-white text-flag-red hover:bg-flag-red hover:text-white"
+                                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-flag-red bg-white text-flag-red hover:bg-flag-red hover:text-white"
                                 >
                                   <MaterialIcon
                                     name="delete"
-                                    className="text-[18px]"
+                                    className="text-[17px]"
                                   />
                                 </button>
                               </div>
@@ -1265,33 +1638,65 @@ export function AdminDashboard({
                   </table>
                 </div>
               )}
-            </>
+            </section>
           ) : null}
 
+          {/* TAB 6: OFFICE DOCUMENTS, CONTRACTS & SIGNATURES */}
+          {tab === "documents" ? (
+            <AdminDocumentsOffice
+              documents={documents}
+              adminEmail={adminEmail}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 7: SPREADSHEET & FINANCIAL SHEETS */}
+          {tab === "spreadsheet" ? (
+            <AdminSpreadsheet
+              documents={documents}
+              listings={listings}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 8: COLLABORATION & DECISIONS */}
+          {tab === "collaboration" ? (
+            <AdminCollaborationPanel
+              notes={notes}
+              documents={documents}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 9: QUICK SEED BATCH ENTRY */}
           {tab === "seed" ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <h1 className="text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
-                  Saisie rapide (Pré-remplissage)
+            <section className="flex flex-col gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
+                  Saisie rapide (Pré-remplissage annuaire)
                 </h1>
-                <span className="rounded-full bg-sun-gold-soft px-3 py-1 text-xs font-semibold text-charcoal-deep">
-                  Mode série
-                </span>
+                <p className="text-sm text-surface-variant-text">
+                  Ajoutez rapidement des fiches pros ou annonces en série (la
+                  zone et la catégorie restent conservées entre chaque ajout).
+                </p>
               </div>
 
               <form
                 onSubmit={handleQuickSeed}
-                className="grid grid-cols-1 gap-4 rounded-[24px] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
+                className="grid grid-cols-1 gap-4 rounded-[24px] border-2 border-[#111111] bg-white p-5 text-[#111111] md:grid-cols-2 md:p-6"
               >
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-type" className="text-sm font-medium">
+                  <label htmlFor="seed-type" className="text-xs font-semibold">
                     Type
                   </label>
                   <select
                     id="seed-type"
                     value={seedType}
                     onChange={(e) => setSeedType(e.target.value as ListingType)}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   >
                     <option value="pro">Professionnel</option>
                     <option value="annonce">Petite annonce</option>
@@ -1302,7 +1707,7 @@ export function AdminDashboard({
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="seed-category"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     Catégorie
                   </label>
@@ -1310,7 +1715,7 @@ export function AdminDashboard({
                     id="seed-category"
                     value={seedCategoryId}
                     onChange={(e) => setSeedCategoryId(Number(e.target.value))}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1321,7 +1726,10 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-island" className="text-sm font-medium">
+                  <label
+                    htmlFor="seed-island"
+                    className="text-xs font-semibold"
+                  >
                     Île
                   </label>
                   <select
@@ -1330,7 +1738,7 @@ export function AdminDashboard({
                     onChange={(e) =>
                       handleIslandChange(e.target.value as IslandCode)
                     }
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   >
                     {ISLANDS.map((i) => (
                       <option key={i.code} value={i.code}>
@@ -1341,14 +1749,14 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-city" className="text-sm font-medium">
+                  <label htmlFor="seed-city" className="text-xs font-semibold">
                     Ville
                   </label>
                   <select
                     id="seed-city"
                     value={seedLocationId}
                     onChange={(e) => setSeedLocationId(Number(e.target.value))}
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   >
                     {islandLocations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -1359,7 +1767,7 @@ export function AdminDashboard({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-title" className="text-sm font-medium">
+                  <label htmlFor="seed-title" className="text-xs font-semibold">
                     Titre *
                   </label>
                   <input
@@ -1369,12 +1777,12 @@ export function AdminDashboard({
                     value={seedTitle}
                     onChange={(e) => setSeedTitle(e.target.value)}
                     placeholder="Ex : Pharmacie Volo-Volo"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-phone" className="text-sm font-medium">
+                  <label htmlFor="seed-phone" className="text-xs font-semibold">
                     Téléphone *
                   </label>
                   <input
@@ -1384,14 +1792,14 @@ export function AdminDashboard({
                     value={seedPhone}
                     onChange={(e) => setSeedPhone(e.target.value)}
                     placeholder="Ex : 331 23 45"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base tabular-nums"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm tabular-nums"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="seed-landmark"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     Repère local
                   </label>
@@ -1401,12 +1809,12 @@ export function AdminDashboard({
                     value={seedLandmark}
                     onChange={(e) => setSeedLandmark(e.target.value)}
                     placeholder="Ex : Face au marché"
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="seed-price" className="text-sm font-medium">
+                  <label htmlFor="seed-price" className="text-xs font-semibold">
                     Prix ({seedCurrency === "EUR" ? "€" : "KMF"}) (optionnel)
                   </label>
                   <div className="flex overflow-hidden rounded-2xl border border-outline-variant bg-surface-canvas">
@@ -1416,7 +1824,7 @@ export function AdminDashboard({
                       inputMode={seedCurrency === "EUR" ? "decimal" : "numeric"}
                       value={seedPrice}
                       onChange={(e) => setSeedPrice(e.target.value)}
-                      className="min-h-12 w-full flex-1 border-0 bg-transparent px-4 text-base tabular-nums"
+                      className="min-h-11 w-full flex-1 border-0 bg-transparent px-4 text-sm tabular-nums"
                     />
                     <div className="flex shrink-0 items-center gap-1 bg-surface-variant/60 p-1">
                       {(["KMF", "EUR"] as const).map((curr) => (
@@ -1425,7 +1833,7 @@ export function AdminDashboard({
                           type="button"
                           onClick={() => setSeedCurrency(curr)}
                           className={cn(
-                            "min-h-10 rounded-xl px-2.5 text-xs font-semibold",
+                            "min-h-9 rounded-xl px-2.5 text-xs font-semibold",
                             seedCurrency === curr
                               ? "bg-deep-charcoal text-sun-gold"
                               : "text-[#111111]",
@@ -1441,32 +1849,32 @@ export function AdminDashboard({
                 <div className="flex flex-col gap-1.5 md:col-span-2">
                   <label
                     htmlFor="seed-description"
-                    className="text-sm font-medium"
+                    className="text-xs font-semibold"
                   >
                     Description
                   </label>
-                  <input
+                  <textarea
                     id="seed-description"
-                    type="text"
+                    rows={3}
                     value={seedDescription}
                     onChange={(e) => setSeedDescription(e.target.value)}
                     placeholder="Courte description utile..."
-                    className="min-h-12 rounded-2xl border border-outline-variant bg-surface-canvas px-4 text-base"
+                    className="rounded-2xl border border-outline-variant bg-surface-canvas p-3.5 text-sm"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 md:col-span-2">
-                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-surface-canvas px-4">
+                <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-surface-canvas px-4">
                     <input
                       type="checkbox"
                       checked={seedWhatsApp}
                       onChange={(e) => setSeedWhatsApp(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="text-sm font-medium">WhatsApp</span>
+                    <span className="text-xs font-semibold">WhatsApp</span>
                   </label>
 
-                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-flag-blue/40 px-4">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-flag-blue/40 px-4">
                     <input
                       type="checkbox"
                       checked={seedCurrency === "EUR" || seedAcceptsEur}
@@ -1474,57 +1882,62 @@ export function AdminDashboard({
                       onChange={(e) => setSeedAcceptsEur(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="text-sm font-medium">€ accepté</span>
+                    <span className="text-xs font-semibold">€ accepté</span>
                   </label>
 
-                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-sun-gold-soft px-4">
                     <input
                       type="checkbox"
                       checked={seedVerified}
                       onChange={(e) => setSeedVerified(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold">
-                      <MaterialIcon
-                        name="verified"
-                        className="text-[16px] text-comoros-green"
-                      />
-                      <span>Marquer Vérifié</span>
+                    <span className="text-xs font-semibold">
+                      Marquer Vérifié
                     </span>
                   </label>
 
-                  <label
-                    htmlFor="seed-unclaimed"
-                    className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-surface-canvas px-4"
-                  >
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-surface-canvas px-4">
                     <input
-                      id="seed-unclaimed"
                       type="checkbox"
                       checked={seedUnclaimed}
                       onChange={(e) => setSeedUnclaimed(e.target.checked)}
                       className="h-4 w-4 accent-deep-charcoal"
                     />
-                    <span className="text-sm font-medium">
-                      Fiche créée par l&apos;équipe / à revendiquer
+                    <span className="text-xs font-semibold">
+                      À revendiquer par le gérant
                     </span>
                   </label>
 
                   <button
                     type="submit"
                     disabled={isPending}
-                    className="ml-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun-gold px-7 text-base font-semibold text-charcoal-deep"
+                    className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-sun-gold px-6 text-sm font-semibold text-charcoal-deep"
                   >
-                    <MaterialIcon name="add" className="text-[20px]" />
+                    <MaterialIcon name="add" className="text-[19px]" />
                     <span>Ajouter cette fiche</span>
                   </button>
                 </div>
               </form>
-            </>
+            </section>
           ) : null}
-        </section>
-      </main>
+        </main>
+      </div>
 
-      <SiteFooter />
+      {/* Full Listing Inspector Modal (Accessible from any tab!) */}
+      <ListingInspectorModal
+        listing={inspectedListing}
+        linkedReports={inspectedReports}
+        isPending={isPending}
+        onClose={() => setInspectedListingId(null)}
+        onRunAction={runAction}
+      />
+
+      {/* Floating Calculator / KMF-EUR Converter / Quote Tool */}
+      <AdminCalculator
+        open={calculatorOpen}
+        onClose={() => setCalculatorOpen(false)}
+      />
     </div>
   );
 }
