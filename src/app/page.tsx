@@ -264,7 +264,13 @@ export default async function HomePage() {
               <div className="h-48 w-full overflow-hidden rounded-[24px] border border-outline-variant bg-white sm:h-56 lg:h-72">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/hero_accueil_comores.jpg"
+                  src="/images/hero_accueil_comores.webp"
+                  srcSet="/images/hero_accueil_comores-sm.webp 480w, /images/hero_accueil_comores.webp 800w"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 660px"
+                  width={800}
+                  height={447}
+                  fetchPriority="high"
+                  decoding="async"
                   alt="Comores — Artisans, commerces et services locaux sur Pajkom"
                   className="h-full w-full object-cover"
                 />
@@ -597,8 +603,7 @@ export default async function HomePage() {
                   </div>
                   <div className="inline-flex items-center gap-2 pt-0.5">
                     <span
-                      aria-label={`Réseau social : ${item.social.name}`}
-                      title={item.social.name}
+                      aria-hidden="true"
                       className={cn(
                         "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
                         item.social.badgeClass,

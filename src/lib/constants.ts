@@ -12,6 +12,22 @@ export function getSiteUrl(): string {
   return raw.replace(/\/+$/, "");
 }
 
+/**
+ * Returns the configured official Pajkom WhatsApp number (digits only, e.g. "269XXXXXXX"),
+ * or null if not yet configured or still set to a placeholder.
+ */
+export function getAdminWhatsApp(): string | null {
+  const raw = (
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ??
+    process.env.ADMIN_WHATSAPP ??
+    ""
+  ).trim();
+  if (!raw || /x/i.test(raw)) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 7 || digits === "2697730000") return null;
+  return digits;
+}
+
 export interface IslandOption {
   code: IslandCode;
   label: string;

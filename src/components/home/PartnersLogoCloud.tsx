@@ -6,6 +6,8 @@ export type PartnerLogo = {
   src: string;
   alt: string;
   title: string;
+  width: number;
+  height: number;
   imgClassName?: string;
 };
 
@@ -20,51 +22,67 @@ export const LOCAL_PARTNERS: readonly [
   PartnerLogo,
 ] = [
   {
-    src: "/images/partners/bcc-comores.png",
+    src: "/images/partners/bcc-comores.webp",
     alt: "Banque Centrale des Comores (BCC)",
     title: "Banque Centrale des Comores",
+    width: 128,
+    height: 128,
     imgClassName: "h-14 md:h-16",
   },
   {
-    src: "/images/partners/anpi-comores.png",
+    src: "/images/partners/anpi-comores.webp",
     alt: "ANPI — Agence Nationale pour la Promotion des Investissements",
     title: "ANPI Comores",
+    width: 360,
+    height: 108,
     imgClassName: "h-8 max-w-[132px] sm:h-9 sm:max-w-[165px] md:h-10 md:max-w-[185px]",
   },
   {
-    src: "/images/partners/dahari.png",
+    src: "/images/partners/dahari.webp",
     alt: "Dahari Comores",
     title: "Dahari",
+    width: 144,
+    height: 144,
     imgClassName: "h-16 md:h-[72px]",
   },
   {
-    src: "/images/partners/uccia-comores.png",
+    src: "/images/partners/uccia-comores.webp",
     alt: "UCCIA — Union des Chambres de Commerce, d'Industrie et d'Artisanat des Comores",
     title: "UCCIA Comores",
+    width: 360,
+    height: 156,
     imgClassName: "h-11 max-w-[138px] sm:h-12 sm:max-w-[175px] md:h-14 md:max-w-[195px]",
   },
   {
-    src: "/images/partners/kuuza-comores.png",
+    src: "/images/partners/kuuza-comores.webp",
     alt: "KUUZA Comores",
     title: "KUUZA Comores",
+    width: 340,
+    height: 125,
     imgClassName: "h-9 max-w-[134px] mix-blend-multiply sm:h-10 sm:max-w-[165px] md:h-11 md:max-w-[180px]",
   },
   {
-    src: "/images/partners/kartapay.jpg",
+    src: "/images/partners/kartapay.webp",
     alt: "kartaPay",
     title: "kartaPay",
+    width: 160,
+    height: 160,
     imgClassName: "h-16 mix-blend-multiply md:h-20",
   },
   {
-    src: "/images/partners/ankiba.png",
+    src: "/images/partners/ankiba.webp",
     alt: "ANKIBA",
     title: "ANKIBA",
+    width: 320,
+    height: 92,
     imgClassName: "h-7 max-w-[128px] sm:h-8 sm:max-w-[155px] md:h-9 md:max-w-[170px]",
   },
   {
-    src: "/images/partners/comores-ecommerce.png",
+    src: "/images/partners/comores-ecommerce.webp",
     alt: "Comores E-Commerce",
     title: "Comores E-Commerce",
+    width: 128,
+    height: 128,
     imgClassName: "h-14 md:h-16",
   },
 ] as const;
@@ -199,6 +217,8 @@ function LogoCard({ logo, className, children, ...props }: LogoCardProps) {
         alt={logo.alt}
         title={logo.title}
         src={logo.src}
+        width={logo.width}
+        height={logo.height}
         loading="lazy"
         decoding="async"
         className={cn(

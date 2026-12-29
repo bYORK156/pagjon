@@ -31,7 +31,7 @@
   --color-flag-blue-ink: #001551;
   --color-flag-red: #c0001f;
   --color-error-red: #c0001f;
-  --color-steel-blue: #6b8499;
+  --color-steel-blue: #506b80;
   --color-warning: #f59e0b;
 
   /* Typography */
@@ -94,7 +94,7 @@
   font-family: "Material Symbols Outlined";
   font-style: normal;
   font-weight: 100 700;
-  font-display: block;
+  font-display: swap;
   src: url("/fonts/material-symbols-outlined.woff2?v=2") format("woff2");
 }
 

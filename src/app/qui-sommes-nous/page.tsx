@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { getSiteUrl } from "@/lib/constants";
+import { getAdminWhatsApp, getSiteUrl } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Qui sommes-nous ? Pajkom — Les Pages Jaunes officielles des Comores",
@@ -71,7 +71,7 @@ const ABOUT_FAQS = [
   {
     question: "Comment inscrire son entreprise ?",
     answer:
-      "Gratuitement en 2 minutes via la page Publier ou en envoyant un simple vocal WhatsApp au +269 773 00 00.",
+      "Gratuitement en 2 minutes via la page Publier (avec note vocale et photos) ou en écrivant à notre équipe via bonjour@pajkom.com.",
   },
   {
     question: "Où acheter l'annuaire papier ?",
@@ -82,6 +82,7 @@ const ABOUT_FAQS = [
 
 export default function QuiSommesNousPage() {
   const siteUrl = getSiteUrl();
+  const adminWhatsApp = getAdminWhatsApp();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -98,7 +99,7 @@ export default function QuiSommesNousPage() {
         name: "Pajkom — Pages Jaunes des Comores",
         url: `${siteUrl}/qui-sommes-nous`,
         email: "bonjour@pajkom.com",
-        telephone: "+269 773 00 00",
+        ...(adminWhatsApp ? { telephone: `+${adminWhatsApp}` } : {}),
         areaServed: [
           "Ngazidja",
           "Ndzuwani",

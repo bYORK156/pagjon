@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { getAdminWhatsApp } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type ShopCategory = "all" | "annuaire" | "textile" | "papeterie";
@@ -109,11 +110,18 @@ export function BoutiqueCatalog() {
     (product) => selectedCat === "all" || product.category === selectedCat,
   );
 
-  function handleConfirmWhatsApp() {
+  const adminWhatsApp = getAdminWhatsApp();
+
+  function handleConfirmOrder() {
     if (!orderItem) return;
     const msg = `Bonjour Pajkom Comores, je souhaite commander : ${orderItem.name} (${orderItem.price}) — Retrait / livraison : ${pickupZone}.`;
-    const url = `https://wa.me/2697730000?text=${encodeURIComponent(msg)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (adminWhatsApp) {
+      const url = `https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      const subject = `Commande Boutique Pajkom — ${orderItem.name}`;
+      window.location.href = `mailto:bonjour@pajkom.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+    }
     setOrderItem(null);
   }
 
@@ -387,11 +395,22 @@ export function BoutiqueCatalog() {
 
             <button
               type="button"
-              onClick={handleConfirmWhatsApp}
+              onClick={handleConfirmOrder}
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sun-gold px-5 text-base font-semibold text-charcoal-deep"
             >
-              <MaterialIcon name="chat" className="text-[20px] text-whatsapp" />
-              <span>Confirmer sur WhatsApp</span>
+              <MaterialIcon
+                name={adminWhatsApp ? "chat" : "mail"}
+                className={
+                  adminWhatsApp
+                    ? "text-[20px] text-whatsapp"
+                    : "text-[20px] text-charcoal-deep"
+                }
+              />
+              <span>
+                {adminWhatsApp
+                  ? "Confirmer sur WhatsApp"
+                  : "Confirmer par e-mail"}
+              </span>
             </button>
           </div>
         </div>

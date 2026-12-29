@@ -4,11 +4,12 @@ import { ContactForm } from "@/components/contact/ContactForm";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { getAdminWhatsApp } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Contact Pajkom — Pages Jaunes des Comores",
   description:
-    "Contactez l'équipe Pajkom aux Comores : support fiches pros, vocal WhatsApp (+269 773 00 00), partenariats librairies et poste, commandes boutique et réseaux sociaux.",
+    "Contactez l'équipe Pajkom aux Comores par e-mail (bonjour@pajkom.com) ou via le formulaire : support fiches pros, partenariats librairies et poste, commandes boutique et réseaux sociaux.",
   alternates: { canonical: "/contact" },
 };
 
@@ -19,13 +20,6 @@ const RELAYS = [
 ] as const;
 
 const CONTACT_SOCIALS = [
-  {
-    name: "WhatsApp",
-    badge: "chat",
-    isIcon: true,
-    href: "https://wa.me/2697730000?text=Bonjour%20Pajkom%20Comores",
-    badgeClass: "bg-whatsapp text-white",
-  },
   {
     name: "Facebook",
     badge: "f",
@@ -64,6 +58,22 @@ const CONTACT_SOCIALS = [
 ] as const;
 
 export default function ContactPage() {
+  const adminWhatsApp = getAdminWhatsApp();
+  const displayWhatsApp = adminWhatsApp ? `+${adminWhatsApp}` : null;
+
+  const socials = adminWhatsApp
+    ? [
+        {
+          name: "WhatsApp",
+          badge: "chat",
+          isIcon: true,
+          href: `https://wa.me/${adminWhatsApp}?text=Bonjour%20Pajkom%20Comores`,
+          badgeClass: "bg-whatsapp text-white",
+        },
+        ...CONTACT_SOCIALS,
+      ]
+    : CONTACT_SOCIALS;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -78,11 +88,12 @@ export default function ContactPage() {
         "@type": "Organization",
         name: "Pajkom — Pages Jaunes des Comores",
         email: "bonjour@pajkom.com",
-        telephone: "+269 773 00 00",
+        ...(displayWhatsApp ? { telephone: displayWhatsApp } : {}),
         contactPoint: [
           {
             "@type": "ContactPoint",
-            telephone: "+269 773 00 00",
+            email: "bonjour@pajkom.com",
+            ...(displayWhatsApp ? { telephone: displayWhatsApp } : {}),
             contactType: "customer service",
             areaServed: ["KM", "YT"],
             availableLanguage: ["French", "Comorian"],
@@ -129,7 +140,8 @@ export default function ContactPage() {
           <p className="max-w-3xl text-base leading-relaxed text-surface-variant-text text-pretty md:text-lg">
             Une question sur votre fiche professionnelle, un partenariat
             librairie ou poste pour l&apos;annuaire papier, ou une commande sur
-            la Boutique officielle ? Écrivez-nous ou envoyez un vocal WhatsApp.
+            la Boutique officielle ? Écrivez-nous directement via le formulaire
+            ou par e-mail à bonjour@pajkom.com.
           </p>
         </section>
 
@@ -140,31 +152,33 @@ export default function ContactPage() {
             <ContactForm />
           </div>
 
-          {/* Right 5 cols: Vocal Channel, Email, Relays, Socials */}
+          {/* Right 5 cols: Email, Optional WhatsApp, Relays, Socials */}
           <div id="canal-vocal" className="flex flex-col gap-4 lg:col-span-5">
-            <a
-              href="https://wa.me/2697730000?text=Bonjour%20Pajkom%2C%20je%20souhaite%20envoyer%20un%20vocal."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors hover:bg-sun-gold-soft md:p-5"
-            >
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-whatsapp text-white">
-                  <MaterialIcon name="mic" className="text-[22px]" />
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-base font-semibold text-[#111111]">
-                    Vocal WhatsApp
+            {adminWhatsApp ? (
+              <a
+                href={`https://wa.me/${adminWhatsApp}?text=Bonjour%20Pajkom%2C%20je%20souhaite%20envoyer%20un%20vocal.`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-3 rounded-[24px] border border-outline-variant bg-white p-4 transition-colors hover:bg-sun-gold-soft md:p-5"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-whatsapp text-white">
+                    <MaterialIcon name="mic" className="text-[22px]" />
                   </span>
-                  <span className="text-sm text-surface-variant-text tabular-nums">
-                    +269 773 00 00 • Réponse &lt; 2h
-                  </span>
+                  <div className="flex flex-col">
+                    <span className="text-base font-semibold text-[#111111]">
+                      Vocal WhatsApp
+                    </span>
+                    <span className="text-sm text-surface-variant-text tabular-nums">
+                      {displayWhatsApp} • Réponse &lt; 2h
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <span className="shrink-0 rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-sun-gold">
-                Prioritaire
-              </span>
-            </a>
+                <span className="shrink-0 rounded-full bg-deep-charcoal px-3 py-1 text-xs font-semibold text-sun-gold">
+                  Prioritaire
+                </span>
+              </a>
+            ) : null}
 
             <a
               href="mailto:bonjour@pajkom.com"
@@ -214,7 +228,7 @@ export default function ContactPage() {
                 Réseaux sociaux officiels
               </h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {CONTACT_SOCIALS.map((social) => (
+                {socials.map((social) => (
                   <a
                     key={social.name}
                     href={social.href}
