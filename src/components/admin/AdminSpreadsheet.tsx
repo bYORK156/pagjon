@@ -6,6 +6,11 @@ import {
   deleteAdminDocumentAction,
   saveAdminDocumentAction,
 } from "@/lib/actions/admin-office";
+import {
+  exportCsvFile,
+  exportXlsxFile,
+  slugifyFilename,
+} from "@/lib/office-export";
 import { cn, isActivelyFeatured } from "@/lib/utils";
 import type { AdminDocumentRow, Json } from "@/types/database";
 import type { AdminListingItem } from "./types";
@@ -18,6 +23,10 @@ interface AdminSpreadsheetProps {
 }
 
 type SheetGrid = string[][];
+
+function createBlankSheet(rows = 12, cols = 8): SheetGrid {
+  return Array.from({ length: rows }, () => Array(cols).fill(""));
+}
 
 const DEFAULT_BUSINESS_SHEET: SheetGrid = [
   ["Poste / Source", "Quantité", "Tarif KMF", "Total KMF", "Équiv. EUR"],
@@ -74,7 +83,6 @@ function evaluateGridCell(
 
   let expr = raw.slice(1).trim();
 
-  // Aggregate functions: SUM, AVG, MIN, MAX, COUNT
   expr = expr.replace(
     /\b(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\(([A-Z]+\d+):([A-Z]+\d+)\)/gi,
     (_full, fnName: string, startRef: string, endRef: string) => {
@@ -111,7 +119,6 @@ function evaluateGridCell(
     },
   );
 
-  // Replace single cell references like B2, D6
   expr = expr.replace(/\b([A-Z]+\d+)\b/g, (ref) => {
     const pos = parseCellRef(ref);
     if (!pos) return "0";
@@ -161,8 +168,8 @@ export function AdminSpreadsheet({
     parseSavedGrid(initialSheet?.sheet_data ?? null),
   );
   const [activeCell, setActiveCell] = useState<{ r: number; c: number }>({
-    r: 1,
-    c: 3,
+    r: 0,
+    c: 0,
   });
   const [isPending, startTransition] = useTransition();
 
@@ -198,6 +205,19 @@ export function AdminSpreadsheet({
     setGrid((prev) => prev.slice(0, -1));
   }
 
+  function removeLastColumn() {
+    if (colCount <= 2) return;
+    setGrid((prev) => prev.map((row) => row.slice(0, -1)));
+  }
+
+  function createEmptyExcel() {
+    setSheetId(undefined);
+    setTitle(`Nouveau fichier Excel — ${new Date().toLocaleDateString("fr-FR")}`);
+    setGrid(createBlankSheet(12, 8));
+    setActiveCell({ r: 0, c: 0 });
+    onNotify("success", "Feuille Excel vierge (12×8) prête à remplir !");
+  }
+
   function loadLivePajkomData() {
     const header = [
       "Fiche",
@@ -208,7 +228,7 @@ export function AdminSpreadsheet({
       "Clics",
       "CTR %",
     ];
-    const dataRows = listings.slice(0, 25).map((l, idx) => {
+    const dataRows = listings.slice(0, 30).map((l, idx) => {
       const rowNum = idx + 2;
       return [
         l.title,
@@ -249,7 +269,7 @@ export function AdminSpreadsheet({
         title,
         doc_type: "spreadsheet",
         status: "draft",
-        content: `Feuille de calcul (${grid.length} lignes × ${colCount} colonnes)`,
+        content: `Feuille Excel (${grid.length} lignes × ${colCount} colonnes)`,
         sheet_data: grid as unknown as Json,
       });
       onNotify(res.success ? "success" : "error", res.message);
@@ -260,21 +280,13 @@ export function AdminSpreadsheet({
     });
   }
 
+  function handleExportXlsx() {
+    exportXlsxFile(slugifyFilename(title, "pajkom-tableau"), title, evaluatedGrid);
+    onNotify("success", "Fichier Excel (.xlsx) téléchargé !");
+  }
+
   function handleExportCsv() {
-    const csv = evaluatedGrid
-      .map((row) =>
-        row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(";"),
-      )
-      .join("\n");
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "feuille"}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportCsvFile(slugifyFilename(title, "pajkom-tableau"), evaluatedGrid);
   }
 
   function handleImportCsv(event: React.ChangeEvent<HTMLInputElement>) {
@@ -287,7 +299,7 @@ export function AdminSpreadsheet({
       const sep = text.includes(";") ? ";" : ",";
       const parsed = text
         .split(/\r?\n/)
-        .slice(0, 60)
+        .slice(0, 80)
         .map((line) =>
           line
             .split(sep)
@@ -311,29 +323,38 @@ export function AdminSpreadsheet({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111111]">
-            Tableur &amp; Feuilles de Calcul
+            Tableur Excel &amp; Feuilles de Calcul
           </h1>
           <p className="text-sm text-surface-variant-text">
-            Formules actives (`=SUM(D2:D6)`, `=AVG(...)`, `=B2*C2`, `=D2/492`),
-            import live Pajkom et export CSV.
+            Créez une feuille Excel vierge libre, utilisez des formules
+            (`=SUM`, `=AVG`, `=B2*C2`), ou exportez directement en `.xlsx` et `.csv`.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={createEmptyExcel}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sun-gold px-4 text-xs font-semibold text-charcoal-deep"
+          >
+            <MaterialIcon name="note_add" className="text-[17px]" />
+            <span>Nouveau Excel vierge</span>
+          </button>
+
+          <button
+            type="button"
             onClick={loadLivePajkomData}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-deep-charcoal px-4 text-xs font-semibold text-sun-gold"
           >
             <MaterialIcon name="database" className="text-[17px]" />
-            <span>Importer données réelles Pajkom</span>
+            <span>Importer données Pajkom</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
               setSheetId(undefined);
-              setTitle("Nouveau tableau financier");
+              setTitle("Modèle Budget & Revenus Pajkom");
               setGrid(DEFAULT_BUSINESS_SHEET.map((r) => [...r]));
             }}
             className="inline-flex min-h-10 items-center gap-1 rounded-full border border-outline-variant bg-white px-3.5 text-xs font-semibold text-[#111111] hover:bg-sun-gold-soft"
@@ -359,7 +380,7 @@ export function AdminSpreadsheet({
       {spreadsheets.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-surface-variant-text">
-            Feuilles enregistrées :
+            Fichiers enregistrés :
           </span>
           {spreadsheets.map((sheet) => (
             <button
@@ -386,7 +407,6 @@ export function AdminSpreadsheet({
 
       {/* Main Sheet Container */}
       <section className="flex flex-col gap-3 rounded-[24px] border-2 border-[#111111] bg-white p-4 md:p-5">
-        {/* Sheet Title + Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <input
             type="text"
@@ -409,21 +429,35 @@ export function AdminSpreadsheet({
               onClick={addColumn}
               className="min-h-10 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-surface-canvas"
             >
-              + Colonne
+              + Col.
             </button>
             <button
               type="button"
               onClick={removeLastRow}
-              className="min-h-10 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-muted-gray hover:bg-surface-canvas"
+              className="min-h-10 rounded-full border border-outline-variant bg-white px-2.5 text-xs font-semibold text-muted-gray hover:bg-surface-canvas"
             >
               - Ligne
+            </button>
+            <button
+              type="button"
+              onClick={removeLastColumn}
+              className="min-h-10 rounded-full border border-outline-variant bg-white px-2.5 text-xs font-semibold text-muted-gray hover:bg-surface-canvas"
+            >
+              - Col.
+            </button>
+            <button
+              type="button"
+              onClick={handleExportXlsx}
+              className="inline-flex min-h-10 items-center gap-1 rounded-full bg-comoros-green px-3.5 text-xs font-semibold text-white"
+            >
+              <MaterialIcon name="download" className="text-[16px]" />
+              <span>Excel (.xlsx)</span>
             </button>
             <button
               type="button"
               onClick={handleExportCsv}
               className="inline-flex min-h-10 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-sun-gold-soft"
             >
-              <MaterialIcon name="download" className="text-[16px]" />
               <span>CSV</span>
             </button>
             <button
@@ -445,8 +479,7 @@ export function AdminSpreadsheet({
                     const res = await deleteAdminDocumentAction(sheetId);
                     onNotify(res.success ? "success" : "error", res.message);
                     if (res.success) {
-                      setSheetId(undefined);
-                      setGrid(DEFAULT_BUSINESS_SHEET.map((r) => [...r]));
+                      createEmptyExcel();
                       onRefresh();
                     }
                   })
@@ -471,7 +504,7 @@ export function AdminSpreadsheet({
             onChange={(e) =>
               updateCell(activeCell.r, activeCell.c, e.target.value)
             }
-            placeholder="Valeur ou formule (ex: =SUM(D2:D6), =B2*C2)"
+            placeholder="Texte, nombre ou formule (ex: =SUM(D2:D6), =B2*C2)"
             className="min-h-9 flex-1 border-0 bg-transparent font-mono text-xs text-[#111111] focus:ring-0"
           />
           {activeRawValue.startsWith("=") ? (
@@ -483,7 +516,7 @@ export function AdminSpreadsheet({
 
         {/* Interactive Grid */}
         <div className="overflow-x-auto rounded-2xl border border-outline-variant">
-          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
               <tr className="bg-surface-canvas text-surface-variant-text">
                 <th className="w-10 border-r border-b border-outline-variant px-2 py-2 text-center font-mono">
@@ -501,7 +534,8 @@ export function AdminSpreadsheet({
             </thead>
             <tbody>
               {grid.map((row, r) => {
-                const isHeaderRow = r === 0;
+                const hasRowHeaderContent =
+                  r === 0 && row.some((cell) => cell.trim() !== "");
                 const isTotalRow =
                   r === grid.length - 1 &&
                   (row[0] ?? "").toUpperCase().includes("TOTAL");
@@ -509,7 +543,7 @@ export function AdminSpreadsheet({
                   <tr
                     key={r}
                     className={cn(
-                      isHeaderRow
+                      hasRowHeaderContent
                         ? "bg-deep-charcoal text-white"
                         : isTotalRow
                           ? "bg-sun-gold-soft font-bold text-[#111111]"
@@ -549,7 +583,7 @@ export function AdminSpreadsheet({
                             onChange={(e) => updateCell(r, c, e.target.value)}
                             className={cn(
                               "min-h-9 w-full border-0 bg-transparent px-2.5 py-1.5 text-xs focus:outline-none",
-                              isHeaderRow
+                              hasRowHeaderContent
                                 ? "font-semibold text-white"
                                 : "text-[#111111]",
                               isNumeric && "text-right font-mono tabular-nums",

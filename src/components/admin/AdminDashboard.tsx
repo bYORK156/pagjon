@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { AdminCalculator } from "@/components/admin/AdminCalculator";
 import { AdminCollaborationPanel } from "@/components/admin/AdminCollaborationPanel";
 import { AdminDocumentsOffice } from "@/components/admin/AdminDocumentsOffice";
+import { AdminGalleryPanel } from "@/components/admin/AdminGalleryPanel";
+import { AdminPresentationStudio } from "@/components/admin/AdminPresentationStudio";
+import { AdminPrintDirectory } from "@/components/admin/AdminPrintDirectory";
 import { AdminReportingView } from "@/components/admin/AdminReportingView";
 import { AdminSpreadsheet } from "@/components/admin/AdminSpreadsheet";
 import { ListingInspectorModal } from "@/components/admin/ListingInspectorModal";
@@ -44,6 +47,7 @@ import {
 } from "@/lib/utils";
 import type {
   AdBannerRow,
+  AdminAssetRow,
   AdminDocumentRow,
   AdminNoteRow,
   BannerPlacement,
@@ -52,6 +56,7 @@ import type {
   ListingStatus,
   ListingType,
   LocationRow,
+  PrintDirectoryEntryRow,
   ReportReason,
 } from "@/types/database";
 
@@ -63,6 +68,8 @@ interface AdminDashboardProps {
   banners: AdBannerRow[];
   documents: AdminDocumentRow[];
   notes: AdminNoteRow[];
+  assets: AdminAssetRow[];
+  printEntries: PrintDirectoryEntryRow[];
   categories: CategoryRow[];
   locations: LocationRow[];
   adminEmail: string;
@@ -82,6 +89,8 @@ export function AdminDashboard({
   banners,
   documents,
   notes,
+  assets,
+  printEntries,
   categories,
   locations,
   adminEmail,
@@ -99,6 +108,9 @@ export function AdminDashboard({
   const [tab, setTab] = useState<AdminTab>("overview");
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [inspectedListingId, setInspectedListingId] = useState<string | null>(
+    null,
+  );
+  const [pendingDocLogoUrl, setPendingDocLogoUrl] = useState<string | null>(
     null,
   );
 
@@ -398,19 +410,44 @@ export function AdminDashboard({
       ],
     },
     {
+      group: "Édition Papier",
+      items: [
+        {
+          key: "print-directory",
+          label: "Annuaire Papier 2027",
+          icon: "menu_book",
+          badge: printEntries.length,
+        },
+      ],
+    },
+    {
       group: "Pajkom Office",
       items: [
         {
           key: "documents",
-          label: "Documents & Contrats",
+          label: "Word & Markdown",
           icon: "description",
-          badge: documents.filter((d) => d.doc_type !== "spreadsheet").length,
+          badge: documents.filter(
+            (d) => d.doc_type !== "spreadsheet" && d.doc_type !== "presentation",
+          ).length,
         },
         {
           key: "spreadsheet",
-          label: "Tableur & Calculs",
+          label: "Excel & Tableur",
           icon: "table_chart",
           badge: documents.filter((d) => d.doc_type === "spreadsheet").length,
+        },
+        {
+          key: "presentations",
+          label: "PowerPoint",
+          icon: "slideshow",
+          badge: documents.filter((d) => d.doc_type === "presentation").length,
+        },
+        {
+          key: "gallery",
+          label: "Galerie & Logos",
+          icon: "photo_library",
+          badge: assets.length,
         },
         {
           key: "collaboration",
@@ -1641,17 +1678,41 @@ export function AdminDashboard({
             </section>
           ) : null}
 
-          {/* TAB 6: OFFICE DOCUMENTS, CONTRACTS & SIGNATURES */}
-          {tab === "documents" ? (
-            <AdminDocumentsOffice
-              documents={documents}
-              adminEmail={adminEmail}
+          {/* TAB 6: PRINT YELLOW PAGES DIRECTORY BUILDER */}
+          {tab === "print-directory" ? (
+            <AdminPrintDirectory
+              entries={printEntries}
+              categories={categories}
+              assets={assets}
               onRefresh={() => router.refresh()}
               onNotify={notify}
             />
           ) : null}
 
-          {/* TAB 7: SPREADSHEET & FINANCIAL SHEETS */}
+          {/* TAB 7: WORD, LETTERS, CONTRACTS & MARKDOWN */}
+          {tab === "documents" ? (
+            <AdminDocumentsOffice
+              documents={documents}
+              assets={assets}
+              adminEmail={adminEmail}
+              pendingLogoUrl={pendingDocLogoUrl}
+              onConsumePendingLogo={() => setPendingDocLogoUrl(null)}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 8: POWERPOINT STUDIO */}
+          {tab === "presentations" ? (
+            <AdminPresentationStudio
+              documents={documents}
+              assets={assets}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 9: SPREADSHEET / EXCEL */}
           {tab === "spreadsheet" ? (
             <AdminSpreadsheet
               documents={documents}
@@ -1661,7 +1722,24 @@ export function AdminDashboard({
             />
           ) : null}
 
-          {/* TAB 8: COLLABORATION & DECISIONS */}
+          {/* TAB 10: ADMIN GALLERY (LOGOS, PHOTOS, TEMPLATES) */}
+          {tab === "gallery" ? (
+            <AdminGalleryPanel
+              assets={assets}
+              onUseAssetInDocument={(url, name) => {
+                setPendingDocLogoUrl(url);
+                setTab("documents");
+                notify(
+                  "success",
+                  `« ${name} » chargé en en-tête de votre document Word/Lettre !`,
+                );
+              }}
+              onRefresh={() => router.refresh()}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {/* TAB 11: COLLABORATION & DECISIONS */}
           {tab === "collaboration" ? (
             <AdminCollaborationPanel
               notes={notes}

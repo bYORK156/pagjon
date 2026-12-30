@@ -60,8 +60,11 @@ export type AdminTab =
   | "reports"
   | "listings"
   | "banners"
+  | "print-directory"
   | "documents"
+  | "presentations"
   | "spreadsheet"
+  | "gallery"
   | "collaboration"
   | "seed";
 

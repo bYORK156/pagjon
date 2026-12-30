@@ -25,8 +25,34 @@ export type ReportStatus = "open" | "resolved" | "dismissed";
 
 export type BannerPlacement = "home_top" | "category_top";
 
-export type AdminDocType = "document" | "spreadsheet" | "contract" | "report";
+export type AdminDocType =
+  | "document"
+  | "word"
+  | "markdown"
+  | "presentation"
+  | "spreadsheet"
+  | "contract"
+  | "report";
 export type AdminDocStatus = "draft" | "review" | "signed" | "archived";
+export type AdminAssetKind = "logo" | "photo" | "template" | "other";
+export type PrintIslandCode =
+  | "ngazidja"
+  | "ndzuwani"
+  | "mwali"
+  | "maore"
+  | "diaspora";
+export type PrintFormatTier =
+  | "standard"
+  | "encadre"
+  | "quart_page"
+  | "demi_page"
+  | "pleine_page";
+export type PrintEntryStatus =
+  | "a_verifier"
+  | "pret_impression"
+  | "bon_a_tirer"
+  | "exclu";
+export type PrintPaymentStatus = "gratuit" | "devis" | "paye";
 export type AdminNoteCategory = "decision" | "task" | "note" | "alert";
 export type AdminNotePriority = "high" | "normal" | "low";
 export type AdminNoteStatus = "open" | "in_progress" | "done";
@@ -133,10 +159,59 @@ export type AdminDocumentRow = {
   sheet_data: Json | null;
   amount_kmf: number | null;
   currency: PriceCurrency;
+  header_logo_url: string | null;
   signature_data_url: string | null;
   signed_by: string | null;
   signed_at: string | null;
   shared_with: string | null;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminAssetRow = {
+  id: string;
+  name: string;
+  asset_kind: AdminAssetKind;
+  mime_type: string;
+  file_size_bytes: number;
+  storage_path: string;
+  public_url: string;
+  description: string | null;
+  tags: string | null;
+  uploaded_by: string;
+  created_at: string;
+};
+
+export type PrintDirectoryEntryRow = {
+  id: string;
+  source_listing_id: string | null;
+  edition_year: number;
+  company_name: string;
+  contact_person: string | null;
+  category_name: string;
+  specialty: string | null;
+  island: PrintIslandCode;
+  city: string;
+  neighborhood: string | null;
+  address_landmark: string | null;
+  po_box: string | null;
+  phone_primary: string;
+  phone_secondary: string | null;
+  whatsapp_number: string | null;
+  email: string | null;
+  website: string | null;
+  social_handle: string | null;
+  opening_hours: string | null;
+  short_description: string | null;
+  services_tags: string | null;
+  format_tier: PrintFormatTier;
+  print_status: PrintEntryStatus;
+  payment_status: PrintPaymentStatus;
+  amount_kmf: number | null;
+  logo_url: string | null;
+  internal_notes: string | null;
   created_by: string;
   updated_by: string;
   created_at: string;
@@ -281,6 +356,7 @@ export interface Database {
           sheet_data?: Json | null;
           amount_kmf?: number | null;
           currency?: PriceCurrency;
+          header_logo_url?: string | null;
           signature_data_url?: string | null;
           signed_by?: string | null;
           signed_at?: string | null;
@@ -291,6 +367,62 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Omit<AdminDocumentRow, "id" | "created_at">>;
+        Relationships: [];
+      };
+      admin_assets: {
+        Row: AdminAssetRow;
+        Insert: {
+          id?: string;
+          name: string;
+          asset_kind?: AdminAssetKind;
+          mime_type?: string;
+          file_size_bytes?: number;
+          storage_path: string;
+          public_url: string;
+          description?: string | null;
+          tags?: string | null;
+          uploaded_by: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<AdminAssetRow, "id" | "created_at">>;
+        Relationships: [];
+      };
+      print_directory_entries: {
+        Row: PrintDirectoryEntryRow;
+        Insert: {
+          id?: string;
+          source_listing_id?: string | null;
+          edition_year?: number;
+          company_name: string;
+          contact_person?: string | null;
+          category_name: string;
+          specialty?: string | null;
+          island?: PrintIslandCode;
+          city: string;
+          neighborhood?: string | null;
+          address_landmark?: string | null;
+          po_box?: string | null;
+          phone_primary: string;
+          phone_secondary?: string | null;
+          whatsapp_number?: string | null;
+          email?: string | null;
+          website?: string | null;
+          social_handle?: string | null;
+          opening_hours?: string | null;
+          short_description?: string | null;
+          services_tags?: string | null;
+          format_tier?: PrintFormatTier;
+          print_status?: PrintEntryStatus;
+          payment_status?: PrintPaymentStatus;
+          amount_kmf?: number | null;
+          logo_url?: string | null;
+          internal_notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<PrintDirectoryEntryRow, "id" | "created_at">>;
         Relationships: [];
       };
       admin_notes: {

@@ -10,10 +10,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type {
   AdBannerRow,
+  AdminAssetRow,
   AdminDocumentRow,
   AdminNoteRow,
   CategoryRow,
   LocationRow,
+  PrintDirectoryEntryRow,
 } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,8 @@ export default async function AdminPage() {
     bannersRes,
     documentsRes,
     notesRes,
+    assetsRes,
+    printEntriesRes,
   ] = await Promise.all([
     admin
       .from("categories")
@@ -78,12 +82,24 @@ export default async function AdminPage() {
       .from("admin_documents")
       .select("*")
       .order("updated_at", { ascending: false })
-      .limit(100),
+      .limit(150),
     admin
       .from("admin_notes")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(150),
+    admin
+      .from("admin_assets")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    admin
+      .from("print_directory_entries")
+      .select("*")
+      .order("island", { ascending: true })
+      .order("category_name", { ascending: true })
+      .order("company_name", { ascending: true })
+      .limit(1000),
   ]);
 
   let listingRows = (initialListingsRes.data ?? []).map((row) => ({
@@ -142,6 +158,12 @@ export default async function AdminPage() {
     ? (documentsRes.data ?? [])
     : []) as AdminDocumentRow[];
   const notes = (!notesRes.error ? (notesRes.data ?? []) : []) as AdminNoteRow[];
+  const assets = (!assetsRes.error
+    ? (assetsRes.data ?? [])
+    : []) as AdminAssetRow[];
+  const printEntries = (!printEntriesRes.error
+    ? (printEntriesRes.data ?? [])
+    : []) as PrintDirectoryEntryRow[];
 
   const categories = (categoriesRes.data ?? []) as CategoryRow[];
   const locations = (locationsRes.data ?? []) as LocationRow[];
@@ -221,6 +243,8 @@ export default async function AdminPage() {
       banners={banners}
       documents={documents}
       notes={notes}
+      assets={assets}
+      printEntries={printEntries}
       categories={categories}
       locations={locations}
       adminEmail={user.email ?? "admin"}
