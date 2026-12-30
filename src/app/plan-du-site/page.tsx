@@ -206,6 +206,11 @@ export default async function SitemapHtmlPage() {
                   Politique de confidentialité
                 </Link>
               </li>
+              <li>
+                <Link href="/accessibilite" className="font-medium text-surface-variant-text hover:text-[#111111] hover:underline">
+                  Accessibilité numérique : notre engagement
+                </Link>
+              </li>
             </ul>
           </section>
 

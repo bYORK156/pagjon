@@ -12,6 +12,7 @@ export type FooterActiveLink =
   | "blog"
   | "faq"
   | "urgences"
+  | "accessibilite"
   | "plan-du-site"
   | "none";
 
@@ -253,6 +254,19 @@ export function SiteFooter({ activeLink = "none" }: SiteFooterProps) {
             className="inline-flex min-h-12 items-center px-1.5 font-medium text-surface-variant-text underline-offset-4 hover:text-[#111111] hover:underline"
           >
             Politique de confidentialité
+          </Link>
+          <Link
+            href="/accessibilite"
+            aria-current={activeLink === "accessibilite" ? "page" : undefined}
+            title="Notre engagement pour rendre Pajkom accessible à toutes et tous"
+            className={cn(
+              "inline-flex min-h-12 items-center px-1.5 underline-offset-4 hover:text-[#111111] hover:underline",
+              activeLink === "accessibilite"
+                ? "font-semibold text-[#111111]"
+                : "font-medium text-surface-variant-text",
+            )}
+          >
+            Accessibilité : notre engagement
           </Link>
           <Link
             href="/plan-du-site"
