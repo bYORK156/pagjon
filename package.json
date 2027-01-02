@@ -33,7 +33,7 @@
     "serwist": "^9.6.0",
     "supabase": "^3.8.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.3"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "glob": "^15.0.20",
