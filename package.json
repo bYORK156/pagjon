@@ -37,6 +37,7 @@
   },
   "overrides": {
     "glob": "^15.0.20",
+    "js-yaml": "^4.4.1",
     "minimatch@^11.0.0": "^11.0.31",
     "postcss": "^8.5.35",
     "@serwist/next": {
